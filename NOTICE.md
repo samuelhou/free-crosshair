@@ -11,9 +11,9 @@
 ## Microsoft Xbox Game Bar SDK / 运行库
 
 - NuGet 开发依赖：`Microsoft.Gaming.XboxGameBar` **7.3.2607010**、`Microsoft.Windows.CsWinRT` 2.2.0；版权归 Microsoft Corporation，依其各自许可使用，不随本仓库再分发。
-- `GbrtClient.dll`（微软 Game Bar Client 运行库）：来自本机已安装的 `Microsoft.Edge.GameAssist` 1.0.4019.0（x64）包；OriginalFilename `GbrtClient.dll`，FileVersion `7.224.10282.0`，SHA-256 `CE93033FA4F27963A579BE4BD014048F356479CA5A28BDA59993A3FF8645EB09`，版权归 Microsoft Corporation。
-  - **不纳入 Git**（`.gitignore` 忽略 `gamebar-widget/runtime/GbrtClient.dll` 与 `*.msix`）；`build-gamebar.ps1` 默认从已安装 Edge Game Assist 的包中定位该文件，或用 `-GbrtClient` 指定。
-  - 本机测试和构建产生的 MSIX 会包含该 DLL；公开再分发之前请确认微软许可，或仅在有相应授权的环境中构建/使用。
+- **不需要 `GbrtClient.dll`**：1.2.1 起构建脚本不再复制该文件；已用一个移除该 DLL 的同代码测试包确认 Game Bar 能正常加载设置面板。早期 `0x8007007E` 的根因是清单缺少 VCLibs 框架依赖，而不是缺少 GbrtClient；`Microsoft.Gaming.XboxGameBar.dll` 中的 “GbrtClient.dll” 只是其导出模块名。
+- 运行 Game Bar 小组件需要的原生部分是 SDK NuGet 包自带的 `Microsoft.Gaming.XboxGameBar.dll` / `.pri` / `.winmd`（来自 `Microsoft.Gaming.XboxGameBar` 7.3.2607010）。构建出的 MSIX 还会包含 CsWinRT 的 `WinRT.Runtime.dll`、.NET 9 自包含运行时、Windows SDK 投影程序集（`Microsoft.Windows.SDK.NET.dll`、`Microsoft.Windows.UI.Xaml.dll`）等。这些二进制不在 Git 中，各自受 Microsoft Game Bar SDK、Microsoft.Windows.CsWinRT（MIT）、.NET 运行时（MIT，另附 ThirdPartyNotices）和 Microsoft Windows SDK（含其再分发清单）条款约束。
+- Microsoft 官方文档把 `Microsoft.Gaming.XboxGameBar` 称为 redistributed NuGet package；随程序再分发 SDK 文件时仍需遵守 SDK 的许可与通知要求。`.NET`/CsWinRT 的完整许可与第三方 notices 在公开分发二进制时应随包附带。
 - `Microsoft.VCLibs.140.00` / `Microsoft.VCLibs.140.00.UWPDesktop`：只作为 MSIX 的框架依赖声明，不随本仓库再分发。
 - Xbox Game Bar 是 Microsoft 的产品和商标；本项目与微软无关联、无背书。
 

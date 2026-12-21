@@ -2,7 +2,7 @@
 
 **给 CustomCrosshair 用户的独立替代品：图片准星，尺寸由你决定。**
 
-不强制把图片缩放到 100×100。桌面版默认「原始尺寸」；另有一个可选的 **Xbox Game Bar 小组件版**，用于全屏独占游戏。当前版本：桌面 **1.3.0**，Game Bar **1.2.0**。
+不强制把图片缩放到 100×100。桌面版默认「原始尺寸」；另有一个可选的 **Xbox Game Bar 小组件版**，用于全屏独占游戏。当前版本：桌面 **1.3.1**，Game Bar **1.2.1**。
 
 ![原始尺寸（不缩放）模式](docs/screenshot-native.png)
 
@@ -90,7 +90,7 @@ powershell -ExecutionPolicy Bypass -File .\gamebar-widget\install\uninstall-game
 ### 技术说明与限制
 
 - 代码构建 XAML UI，无 `.xaml` 文件；SDK `Microsoft.Gaming.XboxGameBar` **7.3.2607010**，与 Win11 Game Bar **7.326.11042.0** 的 35 个私有代理接口对齐；清单显式注册 17 个 in-process 激活类。
-- 原生 SDK DLL 依赖 `GbrtClient.dll`；Game Bar SDK NuGet 包不带它。`build-gamebar.ps1` 默认从已安装的 Edge Game Assist 中找到微软的该运行库，也可用 `-GbrtClient` 指定。**该微软二进制不在 Git 仓库中，也不适用 MIT**；详见 [gamebar-widget/runtime/README.md](gamebar-widget/runtime/README.md) 和 [NOTICE.md](NOTICE.md)。
+- **不需要 `GbrtClient.dll`**：Game Bar SDK 的 `Microsoft.Gaming.XboxGameBar.dll` 里 “GbrtClient.dll” 只是导出模块名，不是导入依赖；1.2.1 的构建不再复制该文件，并已用移除它的测试包确认 Game Bar 能正常加载。SDK 原生 DLL 来自 `Microsoft.Gaming.XboxGameBar` NuGet，构建时由 NuGet 还原，不进 Git。早期 `0x8007007E` 的根因是缺少 `Microsoft.VCLibs` 框架依赖。第三方条款见 [NOTICE.md](NOTICE.md)。
 - 要求 Windows 10 19041+ / Windows 11（x64）、Game Bar 7.x 和已安装的 `Microsoft.VCLibs.140.00` / `Microsoft.VCLibs.140.00.UWPDesktop` 框架。MSIX 声明了这两个框架依赖。
 - 仅验证 x64；未验证其他机器、ARM64/x86、高 DPI/多显示器。是否能在某个游戏的全屏独占中显示取决于该游戏/反作弊与 Game Bar 的兼容性。
 
@@ -117,7 +117,7 @@ Get-Content .\dist\self-test.txt
 
 ### Game Bar 版
 
-需要：.NET 9 SDK、Windows SDK / `Microsoft.Windows.SDK.BuildTools` 的 `makeappx.exe`、[osslsigncode](https://github.com/mtrojnar/osslsigncode/releases)、Publisher 为 `CN=FreeCrosshair Dev` 的 PFX 证书，以及 `GbrtClient.dll`（自动从 Edge Game Assist 查找，或用 `-GbrtClient` 指定）。
+需要：.NET 9 SDK、Windows SDK / `Microsoft.Windows.SDK.BuildTools` 的 `makeappx.exe`、[osslsigncode](https://github.com/mtrojnar/osslsigncode/releases)、Publisher 为 `CN=FreeCrosshair Dev` 的 PFX 证书。不需要 `GbrtClient.dll` 或 Edge Game Assist。
 
 ```powershell
 .\gamebar-widget\build-gamebar.ps1 `
@@ -140,13 +140,12 @@ Get-Content .\dist\self-test.txt
 | `src/PreviewPanel.cs` / `DarkCheckBox.cs` | 24×22 棋盘预览与状态卡 / 深色复选框 |
 | `gamebar-widget/` | Game Bar 小组件源码、清单、构建脚本 |
 | `gamebar-widget/install/` | 安装/卸载脚本与开发证书 `.cer`（MSIX 为构建产物，不入 Git） |
-| `gamebar-widget/runtime/` | `GbrtClient.dll` 来源/许可说明（DLL 不入 Git） |
 | `docs/` | 截图、自检报告与详细验证记录 |
 | `samples/` / `assets/` / `tools/` | 示例准星、图标源文件、素材生成脚本 |
 
 ## 验证与已知限制
 
-本机（Windows 11 10.0.26300、1920×1080、100% 缩放、单显示器）已完成：桌面自检 16/16、真实标题栏 X 退出/最小化到任务栏、选图大图标、旧 Percent 设置迁移；Game Bar 1.2.0 的前台模式列表、锁比例缩放（100×100 源图填宽 150 自动得 150×150）与 520×700 无滚动条布局。Game Bar 的固定后透明、点击穿透与全屏独占显示已在此前版本确认。详细过程与未验证项见 [docs/VALIDATION.md](docs/VALIDATION.md)。
+本机（Windows 11 10.0.26300、1920×1080、100% 缩放、单显示器）已完成：桌面自检 16/16、真实标题栏 X 退出/最小化到任务栏、选图大图标、旧 Percent 设置迁移；Game Bar 1.2.1 的移除 GbrtClient 测试包能在 Game Bar 中正常打开设置面板；1.2.0 起的前台模式列表、锁比例缩放（100×100 源图填宽 150 自动得 150×150）与 520×700 无滚动条布局也已验证。Game Bar 的固定后透明、点击穿透与全屏独占显示已在此前版本确认。详细过程与未验证项见 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
 尚未验证：其他游戏/反作弊、其他 DPI/多显示器、ARM64/x86、其他机器的证书安装、桌面版全屏独占、真实鼠标拖动与物理快捷键按键。不要把本机结果外推到所有环境。
 

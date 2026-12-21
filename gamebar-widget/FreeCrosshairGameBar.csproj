@@ -15,7 +15,7 @@
     <SelfContained>true</SelfContained>
     <PublishAot>false</PublishAot>
     <DefaultLanguage>zh-CN</DefaultLanguage>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <AssemblyTitle>自由准星 · Game Bar 版</AssemblyTitle>
     <Product>FreeCrosshair Game Bar</Product>

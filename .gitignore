@@ -15,9 +15,6 @@ selftest-*/
 /gamebar-widget/install/*.msix
 *.msix
 
-# Microsoft runtime (licensed separately; build script locates it locally)
-/gamebar-widget/runtime/*.dll
-
 # Local logs / runtime state / temp files
 *.log
 startup.log

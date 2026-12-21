@@ -4,7 +4,6 @@
     [string]$OsslSignCode = '',
     [string]$CertificatePfx = '',
     [string]$CertificatePassword = '',
-    [string]$GbrtClient = '',
     [switch]$SkipRestore
 )
 $ErrorActionPreference = 'Stop'
@@ -30,25 +29,6 @@ if (-not $OsslSignCode) {
 $OsslSignCode = Resolve-CommandPath $OsslSignCode 'osslsigncode.exe（https://github.com/mtrojnar/osslsigncode/releases）'
 $CertificatePfx = Resolve-CommandPath $CertificatePfx '签名用 PFX 证书（-CertificatePfx）'
 
-if (-not $GbrtClient) {
-    # The SDK API DLL imports GbrtClient.dll. It is not in the Game Bar SDK NuGet
-    # package, but Edge Game Assist (installed on this machine) ships that runtime
-    # under the API DLL's file name. Its OriginalFilename is GbrtClient.dll.
-    $ga = Get-AppxPackage -Name 'Microsoft.Edge.GameAssist' -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($ga) {
-        $candidate = Join-Path $ga.InstallLocation 'Microsoft.Gaming.XboxGameBar.dll'
-        if (Test-Path -LiteralPath $candidate) {
-            $vi = (Get-Item -LiteralPath $candidate).VersionInfo
-            if ($vi.OriginalFilename -eq 'GbrtClient.dll') { $GbrtClient = $candidate }
-        }
-    }
-}
-if (-not $GbrtClient) {
-    $local = Join-Path $root 'runtime\GbrtClient.dll'
-    if (Test-Path -LiteralPath $local) { $GbrtClient = $local }
-}
-$GbrtClient = Resolve-CommandPath $GbrtClient 'GbrtClient.dll（可用 -GbrtClient 指定；本机 Edge Game Assist 中通常自带）'
-
 Push-Location $root
 try {
     if (-not $SkipRestore) {
@@ -67,7 +47,10 @@ if (Test-Path -LiteralPath $layout) { Remove-Item -LiteralPath $layout -Recurse 
 New-Item -ItemType Directory -Force -Path $layout | Out-Null
 Copy-Item (Join-Path $bin '*') $layout -Recurse -Force
 Copy-Item (Join-Path $root 'Package.appxmanifest') (Join-Path $layout 'AppxManifest.xml') -Force
-Copy-Item -LiteralPath $GbrtClient (Join-Path $layout 'GbrtClient.dll') -Force
+# GbrtClient.dll is NOT required: the Game Bar SDK native DLL only uses
+# "GbrtClient.dll" as its export-module name. The earlier 0x8007007E activation
+# error was caused by the missing VCLibs framework dependencies (see the
+# PackageDependency entries in Package.appxmanifest). Keep those VCLibs deps.
 Get-ChildItem $layout -Recurse -Filter '*.pdb' | Remove-Item -Force
 
 $dist = Join-Path $root 'dist'

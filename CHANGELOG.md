@@ -2,6 +2,12 @@
 
 桌面版与 Game Bar 小组件独立编号；两者随同一个仓库发布。日期为 2026-12-21。
 
+## 1.3.1 / Game Bar 1.2.1
+
+- **移除不需要的 `GbrtClient.dll`**：重新检查 PE 导入表并做对照实验后确认，`Microsoft.Gaming.XboxGameBar.dll` 中的 “GbrtClient.dll” 只是导出模块名，不是导入依赖。使用相同代码但删除 `GbrtClient.dll` 的测试包，在 Game Bar 中能正常打开设置面板。
+- 修正归因：早期 `0x8007007E` 的根因是清单缺少 `Microsoft.VCLibs.140.00` / `Microsoft.VCLibs.140.00.UWPDesktop` 框架依赖，而不是缺少 GbrtClient；之前从 Edge Game Assist 复制该 DLL 的构建步骤已全部移除，仓库里的 `runtime/` 目录也已删除。
+- 构建脚本不再需要 `-GbrtClient` 参数，也不再读取 Edge Game Assist。
+
 ## 1.3.0 / Game Bar 1.2.0
 
 ### 变更
@@ -29,7 +35,7 @@
 
 - 新增可选 Xbox Game Bar 小组件：选图、原始尺寸/比例/自定义/原版 100×100、不透明度、翻转、固定后透明只留准星并居中、点击穿透提示。
 - 修复关闭窗口后仍留在后台的问题（关闭 = 退出并移除准星；后台需显式操作）；修复棋盘格参考线对齐、复选框亮绿外观、中文输入法下数字输入。
-- 解决 Game Bar 代码式 UWP 构建、MSIX 签名与安装、类激活注册及 `GbrtClient.dll` / VCLibs 依赖问题。
+- 解决 Game Bar 代码式 UWP 构建、MSIX 签名与安装、类激活注册及 VCLibs 依赖问题（当时误以为另需 `GbrtClient.dll`，已在 1.3.1 移除）。
 
 ## 1.0.0
 
