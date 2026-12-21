@@ -1,0 +1,8 @@
+# Normalize text to LF on checkout, except Windows scripts which Windows PowerShell 5.1 expects as CRLF.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.ico binary
+*.cer binary

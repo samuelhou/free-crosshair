@@ -1,0 +1,32 @@
+# Desktop build output, release packages and user data
+/dist/
+/release/
+/data/
+*.exe
+*.zip
+*.pdb
+selftest-*/
+
+# Game Bar build output
+/gamebar-widget/bin/
+/gamebar-widget/obj/
+/gamebar-widget/build/
+/gamebar-widget/dist/
+/gamebar-widget/install/*.msix
+*.msix
+
+# Microsoft runtime (licensed separately; build script locates it locally)
+/gamebar-widget/runtime/*.dll
+
+# Local logs / runtime state / temp files
+*.log
+startup.log
+settings.xml
+*.tmp
+*~
+
+# Local tooling and caches
+.cache/
+.vs/
+.vscode/
+*.user
