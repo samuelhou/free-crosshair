@@ -8,6 +8,8 @@
 - **升级实测**：在已安装 1.2.1.0、证书已受信任的状态下，用非管理员 PowerShell 运行新版 `install-gamebar.ps1`：脚本检测到 1.2.1.0，调用 `Add-AppxPackage -ForceUpdateFromAnyVersion` 成功升级到 **1.2.2.0**（Status Ok）；`LocalState`（crosshair.png、startup.log）仍在。
 - **卸载与证书清理实测**（UAC 提升的 PowerShell）：卸载脚本移除 1.2.2.0 包；`CurrentUser` 与 `LocalMachine` 的 `Root`/`TrustedPeople` 中该证书计数都变为 0；LocalState / Settings 也被系统删除（已提前备份，随后已恢复）。文档和卸载脚本已纠正“本地数据会保留”的错误说明。
 - **首次/重新安装实测**（UAC 提升）：在包不存在、证书四个存储均为 0 的状态下运行 `install-gamebar.ps1 -TrustCertificate`：脚本打印自签名证书风险与指纹、把证书加入 LocalMachine 的 Root 与 TrustedPeople、安装 1.2.2.0 成功；最终 Status Ok，证书在四个存储均存在。不带 `-TrustCertificate` 且证书未受信任时的提前退出分支由静态检查确认。
+- **签名时间戳**：1.2.2 的构建脚本默认给 MSIX 添加 `http://timestamp.digicert.com` 的 RFC3161 时间戳；用 `Get-AuthenticodeSignature` 检查，`Status=Valid` 且 `TimeStamperCertificate` 存在（DigiCert SHA256 RSA4096 Timestamp Responder 2026 1，有效期至 2037-11-05）。
+- **同版本保护**：安装 1.2.2.0 后再运行 `install-gamebar.ps1` 会读取 MSIX 内清单版本并直接提示“已安装相同版本，无需重复安装”，退出码 0；不再走到 `Add-AppxPackage` 的同版本 `0x80073CFB` 报错。重新签名后若要同版本重装，仍需先卸载再安装（会删本地数据）。
 
 ## 桌面版
 

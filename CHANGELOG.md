@@ -5,8 +5,9 @@
 ## 1.3.2 / Game Bar 1.2.2
 
 - **补齐第三方许可与通知**：仓库新增 `third_party/`，收录 Game Bar SDK `license.txt`、CsWinRT `LICENSE`/`NOTICE.txt`、.NET 9.0.23 runtime `LICENSE.TXT`/`THIRD-PARTY-NOTICES.txt` 和 Windows SDK 许可原文；发布 ZIP 带 `third_party/`，MSIX 由构建脚本复制为 `THIRD-PARTY-NOTICES/`。README/NOTICE 指向这些文件。
-- **安装脚本升级修复**：`install-gamebar.ps1` 不再因检测到任意版本就跳过；改用 `Add-AppxPackage -ForceUpdateFromAnyVersion`，可覆盖安装旧版。
+- **安装脚本升级修复**：`install-gamebar.ps1` 不再因检测到任意版本就跳过；改用 `Add-AppxPackage -ForceUpdateFromAnyVersion` 升级旧版；相同版本会直接提示跳过，避免 `0x80073CFB` 报错。
 - **证书信任需显式同意**：首次安装要在管理员 PowerShell 中显式加 `-TrustCertificate`；未受信任且未传开关时脚本只说明自签名证书风险并停止，不会修改证书存储。证书已受信任时无需再传，可直接更新。
+- **MSIX 签名加时间戳**：`build-gamebar.ps1` 默认通过 `http://timestamp.digicert.com` 获取 RFC3161 时间戳，`Get-AuthenticodeSignature` 可看到 DigiCert 时间戳证书；这样开发证书于 2029 年到期后，已签名安装包仍有可信签名时间。
 - **纠正卸载数据说明**：实测 `Remove-AppxPackage` 会连同小工具本地数据（LocalState / 设置）一起删除；卸载脚本与 README 不再声称数据会自动保留，并提示需要时先备份 `%LOCALAPPDATA%\Packages\FreeCrosshair.GameBar_yqbrq8sp2smee`。
 - 桌面 1.3.2、Game Bar 1.2.2；行为代码未改，仅版本、打包与文档更新。
 

@@ -4,6 +4,7 @@
     [string]$OsslSignCode = '',
     [string]$CertificatePfx = '',
     [string]$CertificatePassword = '',
+    [string]$TimestampServer = 'http://timestamp.digicert.com',
     [switch]$SkipRestore
 )
 $ErrorActionPreference = 'Stop'
@@ -63,8 +64,10 @@ $signed = Join-Path $dist 'FreeCrosshairGameBar.msix'
 Remove-Item -LiteralPath $signed -ErrorAction SilentlyContinue
 & $MakeAppx pack /d $layout /p $unsigned /o | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'MakeAppx 打包失败' }
-& $OsslSignCode sign -pkcs12 $CertificatePfx -pass $CertificatePassword -in $unsigned -out $signed
+$signArgs = @('sign', '-pkcs12', $CertificatePfx, '-pass', $CertificatePassword, '-in', $unsigned, '-out', $signed)
+if ($TimestampServer) { $signArgs += @('-ts', $TimestampServer) }
+& $OsslSignCode @signArgs
 if ($LASTEXITCODE -ne 0) { throw 'osslsigncode 签名失败' }
 Remove-Item -LiteralPath $unsigned -ErrorAction SilentlyContinue
 Write-Host "已生成 $signed"
-Write-Host '接下来用 install\install-gamebar.ps1（管理员）信任证书并安装。'
+Write-Host '接下来首次安装用 install\install-gamebar.ps1 -TrustCertificate（管理员）；证书已受信任时可直接运行更新。'

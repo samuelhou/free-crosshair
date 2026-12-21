@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File .\gamebar-widget\install\install-gameba
 
 不传 `-TrustCertificate` 且证书尚未受信任时，脚本只会说明风险并停止，不会偷偷改信任存储。脚本会把 `FreeCrosshair-Dev.cer`（Subject `CN=FreeCrosshair Dev`，Thumbprint `1737C87C936F4C870A93A667516C805031D6C39D`，有效期至 2029-12-21）加入本机 `Root` 与 `TrustedPeople`，然后安装 `install/` 或 `dist/` 中的 MSIX。Windows AppX 安装服务不认仅安装在当前用户的证书，所以需要管理员步骤。
 
-**更新**：证书已受信任时直接运行同一脚本即可（无需再次传 `-TrustCertificate`）；脚本使用 `Add-AppxPackage -ForceUpdateFromAnyVersion` 更新已有版本，不再跳过已安装的旧版。
+**更新**：证书已受信任时直接运行同一脚本即可（无需再次传 `-TrustCertificate`）；脚本使用 `Add-AppxPackage -ForceUpdateFromAnyVersion` 更新旧版本，并在已安装相同版本时提示跳过（相同版本重装需先卸载再安装，会删除本地数据）。
 
 使用：`Win+G` → 小组件菜单 → **自由准星 FreeCrosshair** → 选图/选模式 → 点标题栏图钉固定。建议在 Game Bar 的小组件设置中打开「点击穿透」，否则透明区域会拦截鼠标；再点图钉取消固定。Game Bar 版的定位依靠固定后自动居中 + 「使准星居中」；最近邻、多显示器选择、偏移输入和全局快捷键仅在桌面版提供。
 
@@ -119,7 +119,7 @@ Get-Content .\dist\self-test.txt
 
 ### Game Bar 版
 
-需要：.NET 9 SDK、Windows SDK / `Microsoft.Windows.SDK.BuildTools` 的 `makeappx.exe`、[osslsigncode](https://github.com/mtrojnar/osslsigncode/releases)、Publisher 为 `CN=FreeCrosshair Dev` 的 PFX 证书。不需要 `GbrtClient.dll` 或 Edge Game Assist。
+需要：.NET 9 SDK、Windows SDK / `Microsoft.Windows.SDK.BuildTools` 的 `makeappx.exe`、[osslsigncode](https://github.com/mtrojnar/osslsigncode/releases)、Publisher 为 `CN=FreeCrosshair Dev` 的 PFX 证书。签名默认请求 RFC3161 时间戳（DigiCert）；可用 `-TimestampServer ''` 关闭（不推荐）。不需要 `GbrtClient.dll` 或 Edge Game Assist。
 
 ```powershell
 .\gamebar-widget\build-gamebar.ps1 `

@@ -53,6 +53,18 @@ if (-not $certTrusted) {
 }
 
 $existing = Get-AppxPackage -Name 'FreeCrosshair.GameBar' -ErrorAction SilentlyContinue | Select-Object -First 1
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [System.IO.Compression.ZipFile]::OpenRead($msix)
+try {
+    $entry = $zip.GetEntry('AppxManifest.xml')
+    $reader = New-Object System.IO.StreamReader($entry.Open())
+    try { [xml]$manifestXml = $reader.ReadToEnd() } finally { $reader.Dispose() }
+} finally { $zip.Dispose() }
+$msixVersion = [version]$manifestXml.Package.Identity.Version
+if ($existing -and ([version]$existing.Version) -eq $msixVersion) {
+    Write-Host "已安装相同版本 $($existing.Version)，无需重复安装。若需修复签名，请先运行 uninstall-gamebar.ps1（会删本地数据）再重新安装。"
+    return
+}
 try {
     if ($existing) {
         Write-Host "检测到已安装版本 $($existing.Version)；将安装/更新为本次 MSIX 版本（用户本地数据由系统保留）。"
