@@ -2,6 +2,14 @@
 
 桌面版与 Game Bar 小组件独立编号；两者随同一个仓库发布。日期为 2026-12-21。
 
+## 1.3.2 / Game Bar 1.2.2
+
+- **补齐第三方许可与通知**：仓库新增 `third_party/`，收录 Game Bar SDK `license.txt`、CsWinRT `LICENSE`/`NOTICE.txt`、.NET 9.0.23 runtime `LICENSE.TXT`/`THIRD-PARTY-NOTICES.txt` 和 Windows SDK 许可原文；发布 ZIP 带 `third_party/`，MSIX 由构建脚本复制为 `THIRD-PARTY-NOTICES/`。README/NOTICE 指向这些文件。
+- **安装脚本升级修复**：`install-gamebar.ps1` 不再因检测到任意版本就跳过；改用 `Add-AppxPackage -ForceUpdateFromAnyVersion`，可覆盖安装旧版。
+- **证书信任需显式同意**：首次安装要在管理员 PowerShell 中显式加 `-TrustCertificate`；未受信任且未传开关时脚本只说明自签名证书风险并停止，不会修改证书存储。证书已受信任时无需再传，可直接更新。
+- **纠正卸载数据说明**：实测 `Remove-AppxPackage` 会连同小工具本地数据（LocalState / 设置）一起删除；卸载脚本与 README 不再声称数据会自动保留，并提示需要时先备份 `%LOCALAPPDATA%\Packages\FreeCrosshair.GameBar_yqbrq8sp2smee`。
+- 桌面 1.3.2、Game Bar 1.2.2；行为代码未改，仅版本、打包与文档更新。
+
 ## 1.3.1 / Game Bar 1.2.1
 
 - **移除不需要的 `GbrtClient.dll`**：重新检查 PE 导入表并做对照实验后确认，`Microsoft.Gaming.XboxGameBar.dll` 中的 “GbrtClient.dll” 只是导出模块名，不是导入依赖。使用相同代码但删除 `GbrtClient.dll` 的测试包，在 Game Bar 中能正常打开设置面板。

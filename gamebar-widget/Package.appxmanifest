@@ -9,7 +9,7 @@
   <Identity
     Name="FreeCrosshair.GameBar"
     Publisher="CN=FreeCrosshair Dev"
-    Version="1.2.1.0" />
+    Version="1.2.2.0" />
 
   <mp:PhoneIdentity PhoneProductId="7a3210c3-5ad3-4f32-9d9b-4f1f6f1cb6ad" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 

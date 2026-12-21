@@ -38,4 +38,4 @@ if (-not $KeepCertificate) {
         }
     }
 }
-Write-Host '小组件的本地数据保留在 %LOCALAPPDATA%\Packages\FreeCrosshair.GameBar_yqbrq8sp2smee；如不再需要可手动删除该目录。'
+Write-Host '注意：Remove-AppxPackage 会同时删除小工具本地数据（LocalState / 设置）。如要保留自定义准星图片和设置，请先备份 %LOCALAPPDATA%\Packages\FreeCrosshair.GameBar_yqbrq8sp2smee。'

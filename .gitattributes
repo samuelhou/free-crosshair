@@ -6,3 +6,5 @@
 *.png binary
 *.ico binary
 *.cer binary
+*.rtf binary
+third_party/licenses/** -text

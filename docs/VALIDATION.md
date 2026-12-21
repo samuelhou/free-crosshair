@@ -1,6 +1,13 @@
 # 验证记录
 
-环境：Windows 11（10.0.26300）、1920×1080、100% 缩放、单显示器。桌面 1.3.1 / Game Bar 1.2.1。
+环境：Windows 11（10.0.26300）、1920×1080、100% 缩放、单显示器。桌面 1.3.2 / Game Bar 1.2.2。
+
+## 1.3.2 / 1.2.2 审计修复实测
+
+- **第三方法律文本已入包**：`third_party/licenses/` 含 Game Bar SDK `license.txt`、CsWinRT `LICENSE`/`NOTICE.txt`、.NET 9.0.23 runtime `LICENSE.TXT`/`THIRD-PARTY-NOTICES.txt`、Windows SDK 许可原文；Game Bar 1.2.2 MSIX 内出现 `THIRD-PARTY-NOTICES/` 共 7 个文件（README + 6 个许可），发布 ZIP 含完整 `third_party/`。此前“MSIX 中 0 个 license/notice 文件”的审计阻断项已消除。
+- **升级实测**：在已安装 1.2.1.0、证书已受信任的状态下，用非管理员 PowerShell 运行新版 `install-gamebar.ps1`：脚本检测到 1.2.1.0，调用 `Add-AppxPackage -ForceUpdateFromAnyVersion` 成功升级到 **1.2.2.0**（Status Ok）；`LocalState`（crosshair.png、startup.log）仍在。
+- **卸载与证书清理实测**（UAC 提升的 PowerShell）：卸载脚本移除 1.2.2.0 包；`CurrentUser` 与 `LocalMachine` 的 `Root`/`TrustedPeople` 中该证书计数都变为 0；LocalState / Settings 也被系统删除（已提前备份，随后已恢复）。文档和卸载脚本已纠正“本地数据会保留”的错误说明。
+- **首次/重新安装实测**（UAC 提升）：在包不存在、证书四个存储均为 0 的状态下运行 `install-gamebar.ps1 -TrustCertificate`：脚本打印自签名证书风险与指纹、把证书加入 LocalMachine 的 Root 与 TrustedPeople、安装 1.2.2.0 成功；最终 Status Ok，证书在四个存储均存在。不带 `-TrustCertificate` 且证书未受信任时的提前退出分支由静态检查确认。
 
 ## 桌面版
 

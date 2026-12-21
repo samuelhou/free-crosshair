@@ -2,7 +2,7 @@
 
 **给 CustomCrosshair 用户的独立替代品：图片准星，尺寸由你决定。**
 
-不强制把图片缩放到 100×100。桌面版默认「原始尺寸」；另有一个可选的 **Xbox Game Bar 小组件版**，用于全屏独占游戏。当前版本：桌面 **1.3.1**，Game Bar **1.2.1**。
+不强制把图片缩放到 100×100。桌面版默认「原始尺寸」；另有一个可选的 **Xbox Game Bar 小组件版**，用于全屏独占游戏。当前版本：桌面 **1.3.2**，Game Bar **1.2.2**。
 
 ![原始尺寸（不缩放）模式](docs/screenshot-native.png)
 
@@ -69,13 +69,15 @@ Game Bar 是系统级覆盖层，可以叠在部分全屏独占游戏之上，�
 
 ### 安装与使用
 
-仓库不跟踪已签名 MSIX。先从源码构建 `gamebar-widget/dist/FreeCrosshairGameBar.msix`，再以**管理员身份**运行：
+仓库不跟踪已签名 MSIX。先从源码构建 `gamebar-widget/dist/FreeCrosshairGameBar.msix`。**首次安装**需要以管理员身份运行并显式传入 `-TrustCertificate`，表示你同意信任本项目的自签名开发证书：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\gamebar-widget\install\install-gamebar.ps1
+powershell -ExecutionPolicy Bypass -File .\gamebar-widget\install\install-gamebar.ps1 -TrustCertificate
 ```
 
-脚本会把 `FreeCrosshair-Dev.cer`（Subject `CN=FreeCrosshair Dev`，Thumbprint `1737C87C936F4C870A93A667516C805031D6C39D`）加入本机 `Root` 与 `TrustedPeople`，然后安装 `install/` 或 `dist/` 中的 MSIX。Windows AppX 安装服务不认仅安装在当前用户的证书，所以需要管理员步骤。
+不传 `-TrustCertificate` 且证书尚未受信任时，脚本只会说明风险并停止，不会偷偷改信任存储。脚本会把 `FreeCrosshair-Dev.cer`（Subject `CN=FreeCrosshair Dev`，Thumbprint `1737C87C936F4C870A93A667516C805031D6C39D`，有效期至 2029-12-21）加入本机 `Root` 与 `TrustedPeople`，然后安装 `install/` 或 `dist/` 中的 MSIX。Windows AppX 安装服务不认仅安装在当前用户的证书，所以需要管理员步骤。
+
+**更新**：证书已受信任时直接运行同一脚本即可（无需再次传 `-TrustCertificate`）；脚本使用 `Add-AppxPackage -ForceUpdateFromAnyVersion` 更新已有版本，不再跳过已安装的旧版。
 
 使用：`Win+G` → 小组件菜单 → **自由准星 FreeCrosshair** → 选图/选模式 → 点标题栏图钉固定。建议在 Game Bar 的小组件设置中打开「点击穿透」，否则透明区域会拦截鼠标；再点图钉取消固定。Game Bar 版的定位依靠固定后自动居中 + 「使准星居中」；最近邻、多显示器选择、偏移输入和全局快捷键仅在桌面版提供。
 
@@ -85,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File .\gamebar-widget\install\install-gameba
 powershell -ExecutionPolicy Bypass -File .\gamebar-widget\install\uninstall-gamebar.ps1
 ```
 
-默认同时移除小组件与 `LocalMachine`/`CurrentUser` 的开发证书；只想删包加 `-KeepCertificate`。本地数据保留在 `%LOCALAPPDATA%\Packages\FreeCrosshair.GameBar_yqbrq8sp2smee`，可手动删除。
+默认同时移除小组件与 `LocalMachine`/`CurrentUser` 的开发证书；只想删包加 `-KeepCertificate`。**卸载会同时删除小工具本地数据（自定义图片与设置）**；如需保留，请先备份 `%LOCALAPPDATA%\Packages\FreeCrosshair.GameBar_yqbrq8sp2smee`。
 
 ### 技术说明与限制
 
@@ -141,11 +143,12 @@ Get-Content .\dist\self-test.txt
 | `gamebar-widget/` | Game Bar 小组件源码、清单、构建脚本 |
 | `gamebar-widget/install/` | 安装/卸载脚本与开发证书 `.cer`（MSIX 为构建产物，不入 Git） |
 | `docs/` | 截图、自检报告与详细验证记录 |
+| `third_party/` | 微软组件许可原文与第三方通知（随发布 ZIP 和 MSIX 的 `THIRD-PARTY-NOTICES/` 分发） |
 | `samples/` / `assets/` / `tools/` | 示例准星、图标源文件、素材生成脚本 |
 
 ## 验证与已知限制
 
-本机（Windows 11 10.0.26300、1920×1080、100% 缩放、单显示器）已完成：桌面自检 16/16、真实标题栏 X 退出/最小化到任务栏、选图大图标、旧 Percent 设置迁移；Game Bar 1.2.1 的移除 GbrtClient 测试包能在 Game Bar 中正常打开设置面板；1.2.0 起的前台模式列表、锁比例缩放（100×100 源图填宽 150 自动得 150×150）与 520×700 无滚动条布局也已验证。Game Bar 的固定后透明、点击穿透与全屏独占显示已在此前版本确认。详细过程与未验证项见 [docs/VALIDATION.md](docs/VALIDATION.md)。
+本机（Windows 11 10.0.26300、1920×1080、100% 缩放、单显示器）已完成：桌面自检 16/16、真实标题栏 X 退出/最小化到任务栏、选图大图标、旧 Percent 设置迁移；Game Bar 1.2.2 的证书信任流程、从 1.2.1 更新、卸载并清理证书、重新安装均已实测；1.2.1 起移除 GbrtClient 的测试包也能在 Game Bar 中正常打开设置面板。1.2.0 起的前台模式列表、锁比例缩放（100×100 源图填宽 150 自动得 150×150）与 520×700 无滚动条布局也已验证。固定后透明、点击穿透与全屏独占显示已在此前版本确认。详细过程与未验证项见 [docs/VALIDATION.md](docs/VALIDATION.md)。
 
 尚未验证：其他游戏/反作弊、其他 DPI/多显示器、ARM64/x86、其他机器的证书安装、桌面版全屏独占、真实鼠标拖动与物理快捷键按键。不要把本机结果外推到所有环境。
 
@@ -157,4 +160,4 @@ Get-Content .\dist\self-test.txt
 
 ## 许可证
 
-本项目自有代码与素材：[MIT](LICENSE)。第三方组件（Game Bar SDK、微软运行库、开发证书、NuGet 依赖）不在 MIT 范围内；详见 [NOTICE.md](NOTICE.md)。版本历史见 [CHANGELOG.md](CHANGELOG.md)。
+本项目自有代码与素材：[MIT](LICENSE)。第三方组件（Game Bar SDK、Windows SDK、.NET 9 运行时、CsWinRT、开发证书、NuGet 依赖）不在 MIT 范围内；完整许可原文与通知见 [third_party/README.md](third_party/README.md)，概览见 [NOTICE.md](NOTICE.md)。版本历史见 [CHANGELOG.md](CHANGELOG.md)。

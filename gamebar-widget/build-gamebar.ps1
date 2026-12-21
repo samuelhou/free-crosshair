@@ -43,10 +43,13 @@ try {
 
 $bin = Join-Path $root 'bin\x64\Release\net9.0-windows10.0.26100.0\win-x64'
 $layout = Join-Path $root 'build\layout'
+$thirdParty = Join-Path $root '..\third_party'
+if (-not (Test-Path -LiteralPath $thirdParty)) { throw '找不到 third_party 许可目录（应与 gamebar-widget 同级的仓库根目录中找到）' }
 if (Test-Path -LiteralPath $layout) { Remove-Item -LiteralPath $layout -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $layout | Out-Null
 Copy-Item (Join-Path $bin '*') $layout -Recurse -Force
 Copy-Item (Join-Path $root 'Package.appxmanifest') (Join-Path $layout 'AppxManifest.xml') -Force
+Copy-Item -LiteralPath $thirdParty -Destination (Join-Path $layout 'THIRD-PARTY-NOTICES') -Recurse -Force
 # GbrtClient.dll is NOT required: the Game Bar SDK native DLL only uses
 # "GbrtClient.dll" as its export-module name. The earlier 0x8007007E activation
 # error was caused by the missing VCLibs framework dependencies (see the
