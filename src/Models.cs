@@ -455,36 +455,44 @@ namespace FreeCrosshair
 
     internal static class Theme
     {
-        public static readonly Color Background = Color.FromArgb(12, 15, 20);
-        public static readonly Color Surface = Color.FromArgb(19, 24, 32);
-        public static readonly Color SurfaceAlt = Color.FromArgb(25, 32, 42);
-        public static readonly Color SurfaceHover = Color.FromArgb(34, 44, 58);
-        public static readonly Color Input = Color.FromArgb(15, 20, 27);
-        public static readonly Color Border = Color.FromArgb(43, 54, 69);
-        public static readonly Color Text = Color.FromArgb(237, 243, 249);
-        public static readonly Color Muted = Color.FromArgb(143, 157, 172);
-        public static readonly Color Faint = Color.FromArgb(98, 111, 125);
-        public static readonly Color Accent = Color.FromArgb(50, 212, 125);
-        public static readonly Color AccentHover = Color.FromArgb(84, 229, 149);
-        public static readonly Color AccentDim = Color.FromArgb(17, 48, 35);
-        public static readonly Color AccentText = Color.FromArgb(5, 22, 15);
-        public static readonly Color Warning = Color.FromArgb(255, 196, 99);
-        public static readonly Color Danger = Color.FromArgb(255, 117, 117);
+        public static readonly Color Background = Color.FromArgb(10, 10, 12);
+        public static readonly Color Surface = Color.FromArgb(18, 18, 21);
+        public static readonly Color SurfaceAlt = Color.FromArgb(24, 24, 28);
+        public static readonly Color SurfaceHover = Color.FromArgb(34, 34, 40);
+        public static readonly Color Input = Color.FromArgb(14, 14, 17);
+        public static readonly Color Border = Color.FromArgb(38, 38, 44);
+        public static readonly Color BorderStrong = Color.FromArgb(62, 62, 70);
+        public static readonly Color Text = Color.FromArgb(244, 244, 245);
+        public static readonly Color Muted = Color.FromArgb(154, 154, 164);
+        public static readonly Color Faint = Color.FromArgb(104, 104, 114);
+        public static readonly Color Accent = Color.FromArgb(244, 244, 245);
+        public static readonly Color AccentHover = Color.FromArgb(228, 228, 234);
+        public static readonly Color AccentDown = Color.FromArgb(208, 208, 216);
+        public static readonly Color AccentDim = Color.FromArgb(30, 30, 35);
+        public static readonly Color AccentText = Color.FromArgb(10, 10, 12);
+        public static readonly Color LiveDot = Color.FromArgb(74, 222, 128);
+        public static readonly Color Warning = Color.FromArgb(217, 160, 91);
+        public static readonly Color Danger = Color.FromArgb(229, 107, 107);
 
         public static readonly string FamilyName = PickFamily();
-        public static readonly Font Body = new Font(FamilyName, 9.5f, FontStyle.Regular);
-        public static readonly Font BodyBold = new Font(FamilyName, 9.5f, FontStyle.Bold);
-        public static readonly Font Small = new Font(FamilyName, 8.5f, FontStyle.Regular);
-        public static readonly Font SmallBold = new Font(FamilyName, 8.5f, FontStyle.Bold);
-        public static readonly Font Section = new Font(FamilyName, 11.5f, FontStyle.Bold);
-        public static readonly Font Title = new Font(FamilyName, 23f, FontStyle.Bold);
-        public static readonly Font Stat = new Font(FamilyName, 15f, FontStyle.Bold);
-        public static readonly Font Button = new Font(FamilyName, 9.5f, FontStyle.Bold);
-        public static readonly Font ButtonSmall = new Font(FamilyName, 8.5f, FontStyle.Bold);
+        public static readonly string MonoFamilyName = PickMonoFamily();
+        public static readonly Font Body = new Font(FamilyName, 9f, FontStyle.Regular);
+        public static readonly Font BodyBold = new Font(FamilyName, 9f, FontStyle.Bold);
+        public static readonly Font Small = new Font(FamilyName, 8f, FontStyle.Regular);
+        public static readonly Font SmallBold = new Font(FamilyName, 8f, FontStyle.Bold);
+        public static readonly Font Section = new Font(FamilyName, 9.25f, FontStyle.Bold);
+        public static readonly Font Title = new Font(FamilyName, 16f, FontStyle.Bold);
+        public static readonly Font Stat = new Font(MonoFamilyName, 18f, FontStyle.Bold);
+        public static readonly Font Mono = new Font(MonoFamilyName, 9f, FontStyle.Regular);
+        public static readonly Font MonoSmall = new Font(MonoFamilyName, 8.25f, FontStyle.Regular);
+        public static readonly Font Button = new Font(FamilyName, 9.25f, FontStyle.Bold);
+        public static readonly Font ButtonSmall = new Font(FamilyName, 8.5f, FontStyle.Regular);
 
         private static string PickFamily()
         {
-            string[] wanted = new string[] { "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI" };
+            // Prefer Microsoft YaHei UI first so CJK + Latin share predictable GDI+ metrics
+            // (Segoe UI Variable Text lacks Chinese glyphs and triggers mismatched fallback height).
+            string[] wanted = new string[] { "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI Variable Text", "Segoe UI" };
             try
             {
                 using (InstalledFontCollection fonts = new InstalledFontCollection())
@@ -503,6 +511,29 @@ namespace FreeCrosshair
             {
             }
             return "Segoe UI";
+        }
+
+        private static string PickMonoFamily()
+        {
+            string[] wanted = new string[] { "Cascadia Mono", "Consolas", "Segoe UI" };
+            try
+            {
+                using (InstalledFontCollection fonts = new InstalledFontCollection())
+                {
+                    for (int w = 0; w < wanted.Length; w++)
+                    {
+                        for (int i = 0; i < fonts.Families.Length; i++)
+                        {
+                            if (string.Equals(fonts.Families[i].Name, wanted[w], StringComparison.OrdinalIgnoreCase))
+                                return fonts.Families[i].Name;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return "Consolas";
         }
     }
 
@@ -548,7 +579,7 @@ namespace FreeCrosshair
             b.FlatStyle = FlatStyle.Flat;
             b.FlatAppearance.BorderSize = 0;
             b.FlatAppearance.MouseOverBackColor = Theme.AccentHover;
-            b.FlatAppearance.MouseDownBackColor = Color.FromArgb(35, 176, 99);
+            b.FlatAppearance.MouseDownBackColor = Theme.AccentDown;
             b.BackColor = Theme.Accent;
             b.ForeColor = Theme.AccentText;
             b.Font = Theme.Button;
@@ -560,11 +591,25 @@ namespace FreeCrosshair
         {
             b.FlatStyle = FlatStyle.Flat;
             b.FlatAppearance.BorderSize = 1;
-            b.FlatAppearance.BorderColor = Theme.Border;
+            b.FlatAppearance.BorderColor = Theme.BorderStrong;
             b.FlatAppearance.MouseOverBackColor = Theme.SurfaceHover;
             b.FlatAppearance.MouseDownBackColor = Theme.Surface;
             b.BackColor = Theme.SurfaceAlt;
             b.ForeColor = Theme.Text;
+            b.Font = Theme.ButtonSmall;
+            b.Cursor = Cursors.Hand;
+            b.UseVisualStyleBackColor = false;
+        }
+
+        public static void StyleSubtleButton(Button b)
+        {
+            b.FlatStyle = FlatStyle.Flat;
+            b.FlatAppearance.BorderSize = 1;
+            b.FlatAppearance.BorderColor = Theme.Border;
+            b.FlatAppearance.MouseOverBackColor = Theme.SurfaceAlt;
+            b.FlatAppearance.MouseDownBackColor = Theme.Input;
+            b.BackColor = Theme.Surface;
+            b.ForeColor = Theme.Muted;
             b.Font = Theme.ButtonSmall;
             b.Cursor = Cursors.Hand;
             b.UseVisualStyleBackColor = false;
@@ -576,16 +621,31 @@ namespace FreeCrosshair
         public static void DrawMark(Graphics g, RectangleF rect, Color color, Color core)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            float stroke = Math.Max(1.6f, rect.Width * 0.105f);
+            float cx = rect.X + rect.Width / 2f;
+            float cy = rect.Y + rect.Height / 2f;
+            float stroke = Math.Max(1.2f, rect.Width * 0.055f);
+            float outerPad = stroke / 2f + Math.Max(0.5f, rect.Width * 0.08f);
+            float ringSize = Math.Max(2f, rect.Width - outerPad * 2f);
+            float r = ringSize / 2f;
+
             using (Pen pen = new Pen(color, stroke))
             {
-                pen.LineJoin = LineJoin.Round;
-                g.DrawEllipse(pen, rect.X + stroke / 2f, rect.Y + stroke / 2f, rect.Width - stroke, rect.Height - stroke);
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                g.DrawEllipse(pen, cx - r, cy - r, ringSize, ringSize);
+
+                float tickOuter = r + rect.Width * 0.08f;
+                float tickInner = r - rect.Width * 0.14f;
+                g.DrawLine(pen, cx, cy - tickOuter, cx, cy - tickInner);
+                g.DrawLine(pen, cx, cy + tickInner, cx, cy + tickOuter);
+                g.DrawLine(pen, cx - tickOuter, cy, cx - tickInner, cy);
+                g.DrawLine(pen, cx + tickInner, cy, cx + tickOuter, cy);
             }
+
             using (SolidBrush brush = new SolidBrush(core))
             {
-                float d = rect.Width * 0.22f;
-                g.FillEllipse(brush, rect.X + (rect.Width - d) / 2f, rect.Y + (rect.Height - d) / 2f, d, d);
+                float d = Math.Max(2f, rect.Width * 0.13f);
+                g.FillEllipse(brush, cx - d / 2f, cy - d / 2f, d, d);
             }
         }
     }

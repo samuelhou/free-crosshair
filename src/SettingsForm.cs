@@ -16,8 +16,8 @@ namespace FreeCrosshair
         private const uint MOD_CONTROL = 0x0002;
         private const uint MOD_NOREPEAT = 0x4000;
         private const uint VK_X = 0x58;
-        private const int RX = 328;
-        private const int RW = 548;
+        private const int RX = 336;
+        private const int RW = 536;
 
         private static readonly int ShowSettingsMessageId = (int)NativeMethods.RegisterWindowMessage("FreeCrosshair.ShowSettingsMessage");
 
@@ -25,24 +25,31 @@ namespace FreeCrosshair
 
         private TextBox txtImage;
         private Label lblFileHint;
-        private ComboBox cmbMode;
+        private DarkSelect cmbMode;
         private CheckBox chkNearest;
         private Label lblModeHint;
-        private NumericUpDown nudWidth;
+        private DarkNumberInput nudWidth;
         private Label lblTimes;
-        private NumericUpDown nudHeight;
+        private DarkNumberInput nudHeight;
         private CheckBox chkKeepAspect;
-        private ComboBox cmbMonitor;
-        private TrackBar trkOpacity;
+        private Panel divider2;
+        private Label lblPlacementHeader;
+        private Label lblMonitor;
+        private Label lblOpacityCaption;
+        private DarkSelect cmbMonitor;
+        private DarkSlider trkOpacity;
         private Label lblOpacity;
-        private NumericUpDown nudOffsetX;
-        private NumericUpDown nudOffsetY;
+        private Label lblOffsetX;
+        private Label lblOffsetY;
+        private Label lblOffsetUnit;
+        private DarkNumberInput nudOffsetX;
+        private DarkNumberInput nudOffsetY;
         private CheckBox chkClickThrough;
         private CheckBox chkFlipX;
         private CheckBox chkFlipY;
-        private Button btnBrowse;
-        private Button btnToggle;
-        private Button btnReset;
+        private DarkButton btnBrowse;
+        private DarkButton btnToggle;
+        private DarkButton btnReset;
         private Label lblFooter;
         private PreviewPanel preview;
 
@@ -63,7 +70,7 @@ namespace FreeCrosshair
         private bool hotkeyRegistered;
         private bool saveWarningShown;
         private bool renderErrorShown;
-        private string fileHintDefault = "支持透明 PNG、JPG、BMP、GIF · 也可以把图片直接拖进窗口";
+        private string fileHintDefault = "支持透明 PNG、JPG、BMP、GIF，或直接拖入窗口";
 
         public SettingsForm()
         {
@@ -90,15 +97,15 @@ namespace FreeCrosshair
             tips.AutoPopDelay = 9000;
             tips.InitialDelay = 350;
             tips.ReshowDelay = 100;
-            tips.SetToolTip(chkNearest, "缩放时使用最近邻采样，像素边缘更硬、更清晰，适合像素画准星。");
-            tips.SetToolTip(chkClickThrough, "开启后鼠标点击会穿过准星。关闭后可直接拖动准星调整位置。");
-            tips.SetToolTip(chkKeepAspect, "锁定后修改宽或高，会按原图比例自动更新另一边。");
-            tips.SetToolTip(trkOpacity, "整个准星的透明度，10% - 100%。");
-            tips.SetToolTip(nudOffsetX, "相对所选显示器中心的水平偏移，单位为真实屏幕像素。");
-            tips.SetToolTip(nudOffsetY, "相对所选显示器中心的垂直偏移，单位为真实屏幕像素。");
-            tips.SetToolTip(cmbMonitor, "准星以这台显示器的中心为基准。");
-            tips.SetToolTip(btnBrowse, "选择一张 PNG、JPG、BMP 或 GIF 图片；对话框默认用大图标缩略图视图。");
-            tips.SetToolTip(btnReset, "将尺寸、位置、透明度等显示调整恢复默认，不清除当前图片。");
+            tips.SetToolTip(chkNearest, "缩放时使用最近邻采样，像素边缘更锐利。");
+            tips.SetToolTip(chkClickThrough, "开启后鼠标点击穿过准星；关闭后可直接在屏幕上拖动。");
+            tips.SetToolTip(chkKeepAspect, "锁定后修改宽或高，会按原图比例同步另一边。");
+            tips.SetToolTip(trkOpacity, "准星不透明度，10% - 100%。");
+            tips.SetToolTip(nudOffsetX, "相对显示器中心的水平偏移（物理像素）。");
+            tips.SetToolTip(nudOffsetY, "相对显示器中心的垂直偏移（物理像素）。");
+            tips.SetToolTip(cmbMonitor, "准星以此显示器中心为基准。");
+            tips.SetToolTip(btnBrowse, "选择一张准星图片，默认大图标视图。");
+            tips.SetToolTip(btnReset, "恢复默认尺寸、位置与显示选项，保留当前图片。");
         }
 
         private static void CopySettings(AppSettings from, AppSettings to)
@@ -128,194 +135,185 @@ namespace FreeCrosshair
             SuspendLayout();
 
             BrandMark mark = new BrandMark();
-            mark.Location = new Point(24, 18);
-            mark.Size = new Size(36, 36);
+            mark.Location = new Point(28, 22);
+            mark.Size = new Size(28, 28);
             Controls.Add(mark);
 
-            Label title = MakeLabel("自由准星", 70, 7, 280, 44, Theme.Title, Theme.Text);
+            Label title = MakeLabel("自由准星", 64, 20, 140, 32, Theme.Title, Theme.Text);
             Controls.Add(title);
-            Label subtitle = MakeLabel("CustomCrosshair 的独立替代品 · 图片准星，尺寸由你决定", 71, 48, 470, 24, Theme.Small, Theme.Muted);
-            Controls.Add(subtitle);
 
-            Label headerRight = MakeLabel("Ctrl + Alt + X  显示 / 隐藏\r\n关闭窗口即退出 · 最小化后留在任务栏", 570, 20, 306, 44, Theme.Small, Theme.Faint);
+            Label headerRight = MakeLabel("Ctrl + Alt + X  切换显示", 660, 27, 212, 22, Theme.MonoSmall, Theme.Faint);
             headerRight.TextAlign = ContentAlignment.MiddleRight;
             Controls.Add(headerRight);
 
+            Panel headerLine = new Panel();
+            headerLine.Location = new Point(28, 66);
+            headerLine.Size = new Size(844, 1);
+            headerLine.BackColor = Theme.Border;
+            Controls.Add(headerLine);
+
             preview = new PreviewPanel();
-            preview.Location = new Point(24, 86);
-            preview.Size = new Size(286, 508);
+            preview.Location = new Point(28, 88);
+            preview.Size = new Size(280, 492);
             preview.AllowDrop = true;
             preview.DragEnter += Form_DragEnter;
             preview.DragDrop += Form_DragDrop;
             Controls.Add(preview);
 
-            Label lblImage = MakeLabel("准星图片", RX, 82, 220, 22, Theme.BodyBold, Theme.Text);
-            Controls.Add(lblImage);
+            // Section 1: Source Image
+            AddSectionHeader("准星图片", 88);
 
-            Panel imageWell = new Panel();
-            imageWell.Location = new Point(RX, 106);
-            imageWell.Size = new Size(432, 32);
-            imageWell.BackColor = Theme.Input;
-            imageWell.BorderStyle = BorderStyle.FixedSingle;
-            imageWell.Padding = new Padding(0);
+            RoundedWell imageWell = new RoundedWell();
+            imageWell.Location = new Point(RX, 118);
+            imageWell.Size = new Size(424, 36);
             Controls.Add(imageWell);
 
             txtImage = new TextBox();
-            txtImage.Location = new Point(8, 6);
-            txtImage.Size = new Size(416, 22);
-            txtImage.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
             txtImage.BorderStyle = BorderStyle.None;
             txtImage.BackColor = Theme.Input;
-            txtImage.ForeColor = Color.FromArgb(201, 214, 226);
-            txtImage.Font = Theme.Body;
+            txtImage.ForeColor = Theme.Text;
+            txtImage.Font = Theme.MonoSmall;
             txtImage.ReadOnly = true;
             txtImage.TabStop = false;
             txtImage.ShortcutsEnabled = true;
             txtImage.AccessibleName = "当前准星图片路径";
             txtImage.Text = "";
+            int txtH = Math.Max(18, txtImage.PreferredHeight + 2);
+            txtImage.Location = new Point(12, Math.Max(4, (imageWell.Height - txtH) / 2));
+            txtImage.Size = new Size(imageWell.Width - 24, txtH);
+            txtImage.Anchor = AnchorStyles.Left | AnchorStyles.Right;
             imageWell.Controls.Add(txtImage);
+            imageWell.Resize += delegate
+            {
+                int h = Math.Max(18, txtImage.PreferredHeight + 2);
+                txtImage.Height = h;
+                txtImage.Top = Math.Max(4, (imageWell.Height - h) / 2);
+                txtImage.Width = Math.Max(40, imageWell.Width - 24);
+            };
 
-            btnBrowse = MakeButton("选择图片…", RX + 440, 106, 108, 32);
+            btnBrowse = MakeButton("选择图片", RX + 432, 118, 104, 36, DarkButtonVariant.Secondary);
             btnBrowse.Click += delegate { BrowseForImage(); };
             Controls.Add(btnBrowse);
 
-            lblFileHint = MakeLabel(fileHintDefault, RX, 143, RW, 20, Theme.Small, Theme.Muted);
+            lblFileHint = MakeLabel(fileHintDefault, RX, 160, RW, 20, Theme.Small, Theme.Faint);
             Controls.Add(lblFileHint);
 
-            AddSectionHeader("尺寸与呈现", 176);
-            Label lblMode = MakeLabel("尺寸模式", RX, 212, 72, 24, Theme.Body, Theme.Muted);
+            Panel divider1 = MakeDivider(194);
+            Controls.Add(divider1);
+
+            // Section 2: Size & Rendering
+            AddSectionHeader("尺寸与呈现", 214);
+
+            Label lblMode = MakeLabel("模式", RX, 250, 54, 22, Theme.Body, Theme.Muted);
+            lblMode.TextAlign = ContentAlignment.MiddleLeft;
             Controls.Add(lblMode);
 
-            cmbMode = new ComboBox();
-            cmbMode.Location = new Point(RX + 76, 208);
-            cmbMode.Size = new Size(264, 32);
-            cmbMode.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbMode.FlatStyle = FlatStyle.Flat;
-            cmbMode.DrawMode = DrawMode.OwnerDrawFixed;
-            cmbMode.ItemHeight = 24;
-            cmbMode.BackColor = Theme.Input;
-            cmbMode.ForeColor = Theme.Text;
-            cmbMode.Font = Theme.Body;
+            cmbMode = new DarkSelect();
+            cmbMode.Location = new Point(RX + 58, 244);
+            cmbMode.Size = new Size(276, 32);
             cmbMode.AccessibleName = "尺寸模式";
-            cmbMode.Items.AddRange(new object[]
+            cmbMode.AddRange(new object[]
             {
                 "原始尺寸（不缩放）",
                 "自定义尺寸",
-                "原版 100 × 100（强制缩放）"
+                "原版 100 × 100"
             });
-            cmbMode.DrawItem += DarkCombo_DrawItem;
             cmbMode.SelectedIndexChanged += Mode_SelectedIndexChanged;
             Controls.Add(cmbMode);
 
-            chkNearest = MakeCheckBox("像素风采样（最近邻）", RX + 352, 212, 196, 26);
+            chkNearest = MakeCheckBox("最近邻采样", RX + 358, 248, 178, 24);
             chkNearest.CheckedChanged += SimpleControlChanged;
             Controls.Add(chkNearest);
 
-            nudWidth = MakeNumeric(RX + 76, 247, 88, 1, Geometry.MaxDimension, 1, "CustomWidth");
+            nudWidth = MakeNumeric(RX + 58, 288, 108, 1, Geometry.MaxDimension, 1, "CustomWidth");
             nudWidth.ValueChanged += CustomWidth_ValueChanged;
             Controls.Add(nudWidth);
-            lblTimes = MakeLabel("×", RX + 170, 250, 22, 22, Theme.Body, Theme.Muted);
+            lblTimes = MakeLabel("×", RX + 170, 291, 20, 22, Theme.Body, Theme.Faint);
             lblTimes.TextAlign = ContentAlignment.MiddleCenter;
             Controls.Add(lblTimes);
-            nudHeight = MakeNumeric(RX + 196, 247, 88, 1, Geometry.MaxDimension, 1, "CustomHeight");
+            nudHeight = MakeNumeric(RX + 194, 288, 108, 1, Geometry.MaxDimension, 1, "CustomHeight");
             nudHeight.ValueChanged += CustomHeight_ValueChanged;
             Controls.Add(nudHeight);
-            chkKeepAspect = MakeCheckBox("锁定宽高比", RX + 298, 249, 190, 26);
+            chkKeepAspect = MakeCheckBox("锁定宽高比", RX + 320, 291, 160, 24);
             chkKeepAspect.CheckedChanged += KeepAspect_CheckedChanged;
             Controls.Add(chkKeepAspect);
 
-            lblModeHint = MakeLabel("", RX + 76, 282, RW - 76, 19, Theme.Small, Theme.Muted);
+            lblModeHint = MakeLabel("", RX + 58, 326, RW - 58, 20, Theme.Small, Theme.Faint);
             Controls.Add(lblModeHint);
 
-            Panel divider1 = new Panel();
-            divider1.Location = new Point(RX, 306);
-            divider1.Size = new Size(RW, 1);
-            divider1.BackColor = Theme.Border;
-            Controls.Add(divider1);
+            divider2 = MakeDivider(356);
+            Controls.Add(divider2);
 
-            AddSectionHeader("位置与可见性", 318);
+            // Section 3: Placement & Visibility
+            lblPlacementHeader = MakeLabel("位置与显示", RX, 376, 260, 22, Theme.Section, Theme.Text);
+            Controls.Add(lblPlacementHeader);
 
-            Label lblMonitor = MakeLabel("显示器", RX, 350, 72, 22, Theme.Body, Theme.Muted);
+            lblMonitor = MakeLabel("显示器", RX, 412, 54, 22, Theme.Body, Theme.Muted);
+            lblMonitor.TextAlign = ContentAlignment.MiddleLeft;
             Controls.Add(lblMonitor);
-            cmbMonitor = new ComboBox();
-            cmbMonitor.Location = new Point(RX + 76, 346);
-            cmbMonitor.Size = new Size(210, 32);
-            cmbMonitor.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbMonitor.FlatStyle = FlatStyle.Flat;
-            cmbMonitor.DrawMode = DrawMode.OwnerDrawFixed;
-            cmbMonitor.ItemHeight = 24;
-            cmbMonitor.BackColor = Theme.Input;
-            cmbMonitor.ForeColor = Theme.Text;
-            cmbMonitor.Font = Theme.Body;
+            cmbMonitor = new DarkSelect();
+            cmbMonitor.Location = new Point(RX + 58, 406);
+            cmbMonitor.Size = new Size(256, 32);
             cmbMonitor.AccessibleName = "目标显示器";
-            cmbMonitor.DrawItem += DarkCombo_DrawItem;
             cmbMonitor.SelectedIndexChanged += SimpleControlChanged;
             Controls.Add(cmbMonitor);
 
-            Label lblOpacityCaption = MakeLabel("不透明度", RX + 294, 350, 68, 22, Theme.Body, Theme.Muted);
+            lblOpacityCaption = MakeLabel("不透明度", RX + 326, 412, 68, 22, Theme.Body, Theme.Muted);
+            lblOpacityCaption.TextAlign = ContentAlignment.MiddleLeft;
             Controls.Add(lblOpacityCaption);
-            trkOpacity = new TrackBar();
-            trkOpacity.Location = new Point(RX + 362, 343);
-            trkOpacity.Size = new Size(128, 38);
+            trkOpacity = new DarkSlider();
+            trkOpacity.Location = new Point(RX + 398, 408);
+            trkOpacity.Size = new Size(92, 28);
             trkOpacity.Minimum = 10;
             trkOpacity.Maximum = 100;
             trkOpacity.Value = 100;
-            trkOpacity.TickFrequency = 10;
-            trkOpacity.TickStyle = TickStyle.None;
-            trkOpacity.SmallChange = 5;
-            trkOpacity.LargeChange = 10;
-            trkOpacity.AutoSize = false;
-            trkOpacity.BackColor = Theme.Background;
             trkOpacity.AccessibleName = "不透明度百分比";
             trkOpacity.ValueChanged += Opacity_ValueChanged;
             Controls.Add(trkOpacity);
-            lblOpacity = MakeLabel("100%", RX + 494, 350, 54, 22, Theme.BodyBold, Theme.Accent);
+            lblOpacity = MakeLabel("100%", RX + 492, 412, 44, 22, Theme.MonoSmall, Theme.Text);
             lblOpacity.TextAlign = ContentAlignment.MiddleRight;
             Controls.Add(lblOpacity);
 
-            Label lblOffsetX = MakeLabel("水平偏移", RX, 388, 72, 22, Theme.Body, Theme.Muted);
+            lblOffsetX = MakeLabel("X 偏移", RX, 452, 54, 22, Theme.Body, Theme.Muted);
+            lblOffsetX.TextAlign = ContentAlignment.MiddleLeft;
             Controls.Add(lblOffsetX);
-            nudOffsetX = MakeNumeric(RX + 76, 384, 90, -Geometry.MaxOffset, Geometry.MaxOffset, 1, "OffsetX");
+            nudOffsetX = MakeNumeric(RX + 58, 446, 108, -Geometry.MaxOffset, Geometry.MaxOffset, 1, "OffsetX");
             nudOffsetX.ValueChanged += Offset_ValueChanged;
             Controls.Add(nudOffsetX);
-            Label lblOffsetY = MakeLabel("垂直偏移", RX + 184, 388, 72, 22, Theme.Body, Theme.Muted);
+            lblOffsetY = MakeLabel("Y 偏移", RX + 186, 452, 54, 22, Theme.Body, Theme.Muted);
+            lblOffsetY.TextAlign = ContentAlignment.MiddleLeft;
             Controls.Add(lblOffsetY);
-            nudOffsetY = MakeNumeric(RX + 260, 384, 90, -Geometry.MaxOffset, Geometry.MaxOffset, 1, "OffsetY");
+            nudOffsetY = MakeNumeric(RX + 244, 446, 108, -Geometry.MaxOffset, Geometry.MaxOffset, 1, "OffsetY");
             nudOffsetY.ValueChanged += Offset_ValueChanged;
             Controls.Add(nudOffsetY);
-            Label lblOffsetUnit = MakeLabel("px · 相对屏幕中心", RX + 360, 388, 188, 22, Theme.Small, Theme.Faint);
+            lblOffsetUnit = MakeLabel("px · 相对中心", RX + 366, 452, 170, 22, Theme.Small, Theme.Faint);
+            lblOffsetUnit.TextAlign = ContentAlignment.MiddleLeft;
             Controls.Add(lblOffsetUnit);
 
-            chkClickThrough = MakeCheckBox("鼠标穿透（不挡鼠标点击）", RX, 424, 262, 26);
+            chkClickThrough = MakeCheckBox("鼠标穿透", RX + 58, 488, 128, 24);
             chkClickThrough.CheckedChanged += SimpleControlChanged;
             Controls.Add(chkClickThrough);
-            chkFlipX = MakeCheckBox("水平翻转", RX + 278, 424, 100, 26);
+            chkFlipX = MakeCheckBox("水平翻转", RX + 196, 488, 118, 24);
             chkFlipX.CheckedChanged += SimpleControlChanged;
             Controls.Add(chkFlipX);
-            chkFlipY = MakeCheckBox("垂直翻转", RX + 384, 424, 100, 26);
+            chkFlipY = MakeCheckBox("垂直翻转", RX + 322, 488, 118, 24);
             chkFlipY.CheckedChanged += SimpleControlChanged;
             Controls.Add(chkFlipY);
 
-            Label lblPositionHint = MakeLabel("偏移按真实屏幕像素计。关闭“鼠标穿透”后，还可直接在屏幕上拖动准星。", RX, 458, RW, 34, Theme.Small, Theme.Muted);
-            Controls.Add(lblPositionHint);
+            Panel divider3 = MakeDivider(524);
+            Controls.Add(divider3);
 
-            Panel divider2 = new Panel();
-            divider2.Location = new Point(RX, 498);
-            divider2.Size = new Size(RW, 1);
-            divider2.BackColor = Theme.Border;
-            Controls.Add(divider2);
-
-            btnToggle = MakeButton("隐藏准星  ·  Ctrl + Alt + X", RX, 512, 368, 44);
-            Ui.StylePrimaryButton(btnToggle);
+            btnToggle = MakeButton("隐藏准星", RX, 538, 396, 42, DarkButtonVariant.Primary);
             btnToggle.Font = Theme.Button;
             btnToggle.Click += delegate { ToggleCrosshair(); };
             Controls.Add(btnToggle);
 
-            btnReset = MakeButton("重置调整", RX + 384, 512, 156, 44);
+            btnReset = MakeButton("重置", RX + 408, 538, 128, 42, DarkButtonVariant.Subtle);
+            btnReset.Font = Theme.ButtonSmall;
             btnReset.Click += delegate { ResetDisplaySettings(); };
             Controls.Add(btnReset);
 
-            lblFooter = MakeLabel("", RX, 568, RW, 24, Theme.Small, Theme.Faint);
+            lblFooter = MakeLabel("", RX, 586, RW, 18, Theme.Small, Theme.Faint);
             Controls.Add(lblFooter);
 
             AllowDrop = true;
@@ -323,6 +321,15 @@ namespace FreeCrosshair
             DragDrop += Form_DragDrop;
 
             ResumeLayout(false);
+        }
+
+        private Panel MakeDivider(int y)
+        {
+            Panel divider = new Panel();
+            divider.Location = new Point(RX, y);
+            divider.Size = new Size(RW, 1);
+            divider.BackColor = Theme.Border;
+            return divider;
         }
 
         private Label MakeLabel(string text, int x, int y, int width, int height, Font font, Color color)
@@ -339,14 +346,14 @@ namespace FreeCrosshair
             return label;
         }
 
-        private Button MakeButton(string text, int x, int y, int width, int height)
+        private DarkButton MakeButton(string text, int x, int y, int width, int height, DarkButtonVariant variant)
         {
-            Button button = new Button();
+            DarkButton button = new DarkButton();
             button.Text = text;
+            button.Variant = variant;
             button.Location = new Point(x, y);
             button.Size = new Size(width, height);
             button.TabStop = true;
-            Ui.StyleSecondaryButton(button);
             return button;
         }
 
@@ -363,54 +370,22 @@ namespace FreeCrosshair
             return box;
         }
 
-        private NumericUpDown MakeNumeric(int x, int y, int width, int minimum, int maximum, int increment, string accessibleName)
+        private DarkNumberInput MakeNumeric(int x, int y, int width, int minimum, int maximum, int increment, string accessibleName)
         {
-            NumericUpDown nud = new NumericUpDown();
+            DarkNumberInput nud = new DarkNumberInput();
             nud.Location = new Point(x, y);
-            nud.Size = new Size(width, 28);
+            nud.Size = new Size(width, 30);
             nud.Minimum = minimum;
             nud.Maximum = maximum;
             nud.Increment = increment;
-            nud.DecimalPlaces = 0;
-            nud.ThousandsSeparator = false;
-            nud.Minimum = minimum;
-            nud.Maximum = maximum;
-            nud.Font = Theme.Body;
-            nud.BackColor = Theme.Input;
-            nud.ForeColor = Theme.Text;
-            nud.BorderStyle = BorderStyle.FixedSingle;
-            nud.TextAlign = HorizontalAlignment.Left;
             nud.AccessibleName = accessibleName;
-            nud.ImeMode = ImeMode.Disable;
             return nud;
         }
 
         private void AddSectionHeader(string text, int y)
         {
-            Panel bar = new Panel();
-            bar.Location = new Point(RX, y + 3);
-            bar.Size = new Size(3, 18);
-            bar.BackColor = Theme.Accent;
-            Controls.Add(bar);
-            Label label = MakeLabel(text, RX + 12, y, 300, 26, Theme.Section, Theme.Text);
+            Label label = MakeLabel(text, RX, y, 260, 22, Theme.Section, Theme.Text);
             Controls.Add(label);
-        }
-
-        private void DarkCombo_DrawItem(object sender, DrawItemEventArgs e)
-        {
-            ComboBox combo = (ComboBox)sender;
-            if (e.Index < 0) return;
-            bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-            bool editing = (e.State & DrawItemState.ComboBoxEdit) == DrawItemState.ComboBoxEdit;
-            Color back = selected ? Theme.SurfaceHover : Theme.Input;
-            if (editing) back = Theme.Input;
-            using (SolidBrush fill = new SolidBrush(back))
-            {
-                e.Graphics.FillRectangle(fill, e.Bounds);
-            }
-            Rectangle textRect = new Rectangle(e.Bounds.X + 8, e.Bounds.Y, e.Bounds.Width - 12, e.Bounds.Height);
-            TextRenderer.DrawText(e.Graphics, combo.GetItemText(combo.Items[e.Index]), combo.Font, textRect, Theme.Text,
-                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
 
         // ---------------------------------------------------------------- icon, tray, overlay
@@ -471,7 +446,7 @@ namespace FreeCrosshair
 
         private void PopulateMonitors()
         {
-            cmbMonitor.Items.Clear();
+            cmbMonitor.ClearItems();
             Screen[] screens = Screen.AllScreens;
             List<Screen> ordered = new List<Screen>();
             for (int i = 0; i < screens.Length; i++) if (screens[i].Primary) ordered.Add(screens[i]);
@@ -487,8 +462,8 @@ namespace FreeCrosshair
                 if (cmbMonitor.Items.Count == 0) PopulateMonitors();
                 cmbMode.SelectedIndex = ComboIndexFromMode(settings.Mode);
 
-                nudWidth.Value = Geometry.Clamp(settings.CustomWidth, (int)nudWidth.Minimum, (int)nudWidth.Maximum);
-                nudHeight.Value = Geometry.Clamp(settings.CustomHeight, (int)nudHeight.Minimum, (int)nudHeight.Maximum);
+                nudWidth.Value = Geometry.Clamp(settings.CustomWidth, nudWidth.Minimum, nudWidth.Maximum);
+                nudHeight.Value = Geometry.Clamp(settings.CustomHeight, nudHeight.Minimum, nudHeight.Maximum);
                 chkKeepAspect.Checked = settings.KeepAspect;
                 chkNearest.Checked = settings.NearestNeighbor;
 
@@ -496,8 +471,8 @@ namespace FreeCrosshair
                 trkOpacity.Value = opacity;
                 lblOpacity.Text = opacity.ToString() + "%";
 
-                nudOffsetX.Value = Geometry.Clamp(settings.OffsetX, (int)nudOffsetX.Minimum, (int)nudOffsetX.Maximum);
-                nudOffsetY.Value = Geometry.Clamp(settings.OffsetY, (int)nudOffsetY.Minimum, (int)nudOffsetY.Maximum);
+                nudOffsetX.Value = Geometry.Clamp(settings.OffsetX, nudOffsetX.Minimum, nudOffsetX.Maximum);
+                nudOffsetY.Value = Geometry.Clamp(settings.OffsetY, nudOffsetY.Minimum, nudOffsetY.Maximum);
 
                 chkClickThrough.Checked = settings.ClickThrough;
                 chkFlipX.Checked = settings.FlipX;
@@ -539,12 +514,12 @@ namespace FreeCrosshair
         private void ReadUiToSettings()
         {
             settings.Mode = ModeFromComboIndex(cmbMode.SelectedIndex);
-            settings.CustomWidth = (int)nudWidth.Value;
-            settings.CustomHeight = (int)nudHeight.Value;
+            settings.CustomWidth = nudWidth.Value;
+            settings.CustomHeight = nudHeight.Value;
             settings.KeepAspect = chkKeepAspect.Checked;
             settings.Opacity = trkOpacity.Value;
-            settings.OffsetX = (int)nudOffsetX.Value;
-            settings.OffsetY = (int)nudOffsetY.Value;
+            settings.OffsetX = nudOffsetX.Value;
+            settings.OffsetY = nudOffsetY.Value;
             settings.ClickThrough = chkClickThrough.Checked;
             settings.FlipX = chkFlipX.Checked;
             settings.FlipY = chkFlipY.Checked;
@@ -558,7 +533,6 @@ namespace FreeCrosshair
             txtImage.Text = path ?? "";
             if (txtImage.IsHandleCreated)
             {
-                // Keep the filename end visible without leaving the whole path selected.
                 txtImage.SelectionStart = txtImage.TextLength;
                 txtImage.SelectionLength = 0;
             }
@@ -577,18 +551,58 @@ namespace FreeCrosshair
             switch (mode)
             {
                 case SizeMode.Custom:
-                    lblModeHint.Text = "分别填宽、高；锁定宽高比后，只改一边即可按原图比例缩放。";
+                    lblModeHint.Text = "自定义像素尺寸；锁定比例后修改单边自动同步。";
                     break;
                 case SizeMode.Legacy100:
-                    lblModeHint.Text = "复刻 CustomCrosshair 原版：无论原图多大，都强制缩放到 100 × 100 px。";
+                    lblModeHint.Text = "复刻 CustomCrosshair 原版 100 × 100 强制缩放。";
                     break;
                 default:
-                    lblModeHint.Text = "不重采样：1 个图片像素 = 1 个屏幕像素，保留图片本来的锐度与大小。";
+                    lblModeHint.Text = "1 图片像素 = 1 物理像素，不重采样。";
                     break;
             }
 
+            // Collapse the dead vertical gap when custom W x H inputs are hidden
+            if (custom)
+            {
+                lblModeHint.Top = 326;
+                divider2.Top = 358;
+                lblPlacementHeader.Top = 378;
+                cmbMonitor.Top = 408;
+                lblMonitor.Top = 414;
+                lblOpacityCaption.Top = 414;
+                trkOpacity.Top = 410;
+                lblOpacity.Top = 414;
+                nudOffsetX.Top = 448;
+                lblOffsetX.Top = 454;
+                nudOffsetY.Top = 448;
+                lblOffsetY.Top = 454;
+                lblOffsetUnit.Top = 454;
+                chkClickThrough.Top = 488;
+                chkFlipX.Top = 488;
+                chkFlipY.Top = 488;
+            }
+            else
+            {
+                lblModeHint.Top = 286;
+                divider2.Top = 326;
+                lblPlacementHeader.Top = 348;
+                cmbMonitor.Top = 382;
+                lblMonitor.Top = 388;
+                lblOpacityCaption.Top = 388;
+                trkOpacity.Top = 384;
+                lblOpacity.Top = 388;
+                nudOffsetX.Top = 424;
+                lblOffsetX.Top = 430;
+                nudOffsetY.Top = 424;
+                lblOffsetY.Top = 430;
+                lblOffsetUnit.Top = 430;
+                chkClickThrough.Top = 466;
+                chkFlipX.Top = 466;
+                chkFlipY.Top = 466;
+            }
+
             chkNearest.Enabled = mode != SizeMode.Native;
-            chkNearest.ForeColor = chkNearest.Enabled ? Theme.Text : Theme.Faint;
+            chkNearest.Invalidate();
         }
 
         private static SizeMode ModeFromComboIndex(int index)
@@ -612,19 +626,13 @@ namespace FreeCrosshair
             if (hasImage)
             {
                 btnToggle.Text = settings.Visible ? "隐藏准星  ·  Ctrl + Alt + X" : "显示准星  ·  Ctrl + Alt + X";
-                Ui.StylePrimaryButton(btnToggle);
+                btnToggle.Variant = DarkButtonVariant.Primary;
             }
             else
             {
-                btnToggle.Text = "请先选择一张图片";
-                btnToggle.BackColor = Theme.SurfaceAlt;
-                btnToggle.ForeColor = Theme.Faint;
-                btnToggle.FlatAppearance.BorderSize = 1;
-                btnToggle.FlatAppearance.BorderColor = Theme.Border;
-                btnToggle.FlatAppearance.MouseOverBackColor = Theme.SurfaceAlt;
-                btnToggle.FlatAppearance.MouseDownBackColor = Theme.SurfaceAlt;
+                btnToggle.Text = "请先选择图片";
+                btnToggle.Variant = DarkButtonVariant.Subtle;
             }
-
         }
 
         private void UpdateFooter()
@@ -632,12 +640,12 @@ namespace FreeCrosshair
             if (hotkeyRegistered)
             {
                 lblFooter.ForeColor = Theme.Faint;
-                lblFooter.Text = "Ctrl + Alt + X 切换准星 · 关闭窗口即退出 · 最小化后从任务栏回来";
+                lblFooter.Text = "";
             }
             else
             {
                 lblFooter.ForeColor = Theme.Warning;
-                lblFooter.Text = "全局快捷键被占用 · 可从任务栏切回 · 关闭窗口即退出";
+                lblFooter.Text = "全局快捷键 Ctrl + Alt + X 已被占用，可从任务栏切回。";
             }
         }
 
@@ -707,7 +715,7 @@ namespace FreeCrosshair
 
         private void LoadImageFromSettingsAtStartup()
         {
-            lblFileHint.ForeColor = Theme.Muted;
+            lblFileHint.ForeColor = Theme.Faint;
             lblFileHint.Text = fileHintDefault;
             if (string.IsNullOrEmpty(settings.ImagePath)) return;
             try
@@ -724,14 +732,10 @@ namespace FreeCrosshair
                 settings.ImagePath = "";
                 ShowImagePath("");
                 lblFileHint.ForeColor = Theme.Warning;
-                lblFileHint.Text = "上次使用的图片无法读取，请重新选择：" + Path.GetFileName(previous);
+                lblFileHint.Text = "无法读取上次图片：" + Path.GetFileName(previous);
             }
         }
 
-        /// <summary>
-        /// Converts a legacy "按比例缩放" setting into the merged Custom + KeepAspect
-        /// representation now that the source image dimensions are available.
-        /// </summary>
         private void ApplyLegacyPercentMigration()
         {
             if (settings.LegacyPercent <= 0 || sourceBitmap == null) return;
@@ -833,11 +837,6 @@ namespace FreeCrosshair
             base.WndProc(ref m);
         }
 
-        protected override void OnDragEnter(DragEventArgs e)
-        {
-            base.OnDragEnter(e);
-        }
-
         private void Form_DragEnter(object sender, DragEventArgs e)
         {
             if (e.Data != null && e.Data.GetDataPresent(DataFormats.FileDrop))
@@ -889,7 +888,7 @@ namespace FreeCrosshair
             if (settings.KeepAspect && sourceBitmap != null)
             {
                 Geometry.SyncCustomAspect(settings, sourceBitmap.Size, true);
-                if ((int)nudHeight.Value != settings.CustomHeight && settings.CustomHeight >= nudHeight.Minimum && settings.CustomHeight <= nudHeight.Maximum)
+                if (nudHeight.Value != settings.CustomHeight && settings.CustomHeight >= nudHeight.Minimum && settings.CustomHeight <= nudHeight.Maximum)
                 {
                     suppressEvents = true;
                     nudHeight.Value = settings.CustomHeight;
@@ -906,7 +905,7 @@ namespace FreeCrosshair
             if (settings.KeepAspect && sourceBitmap != null)
             {
                 Geometry.SyncCustomAspect(settings, sourceBitmap.Size, false);
-                if ((int)nudWidth.Value != settings.CustomWidth && settings.CustomWidth >= nudWidth.Minimum && settings.CustomWidth <= nudWidth.Maximum)
+                if (nudWidth.Value != settings.CustomWidth && settings.CustomWidth >= nudWidth.Minimum && settings.CustomWidth <= nudWidth.Maximum)
                 {
                     suppressEvents = true;
                     nudWidth.Value = settings.CustomWidth;
@@ -959,8 +958,8 @@ namespace FreeCrosshair
             suppressEvents = true;
             try
             {
-                nudOffsetX.Value = Geometry.Clamp(x, (int)nudOffsetX.Minimum, (int)nudOffsetX.Maximum);
-                nudOffsetY.Value = Geometry.Clamp(y, (int)nudOffsetY.Minimum, (int)nudOffsetY.Maximum);
+                nudOffsetX.Value = Geometry.Clamp(x, nudOffsetX.Minimum, nudOffsetX.Maximum);
+                nudOffsetY.Value = Geometry.Clamp(y, nudOffsetY.Minimum, nudOffsetY.Maximum);
             }
             finally
             {
@@ -986,8 +985,6 @@ namespace FreeCrosshair
                 if (!string.IsNullOrEmpty(settings.ImagePath) && File.Exists(settings.ImagePath))
                     dialog.InitialDirectory = Path.GetDirectoryName(settings.ImagePath);
 
-                // Explorer remembers a different view per folder (often Details).
-                // A background UI Automation worker selects "大图标" from the dialog's view menu.
                 using (new FileDialogViewAutomation(NativeMethods.GetCurrentThreadId()))
                 {
                     if (dialog.ShowDialog(this) == DialogResult.OK)
@@ -1021,10 +1018,10 @@ namespace FreeCrosshair
             suppressEvents = true;
             try
             {
-                nudWidth.Value = Geometry.Clamp(loaded.Width, (int)nudWidth.Minimum, (int)nudWidth.Maximum);
-                nudHeight.Value = Geometry.Clamp(loaded.Height, (int)nudHeight.Minimum, (int)nudHeight.Maximum);
+                nudWidth.Value = Geometry.Clamp(loaded.Width, nudWidth.Minimum, nudWidth.Maximum);
+                nudHeight.Value = Geometry.Clamp(loaded.Height, nudHeight.Minimum, nudHeight.Maximum);
                 ShowImagePath(path);
-                lblFileHint.ForeColor = Theme.Muted;
+                lblFileHint.ForeColor = Theme.Faint;
                 lblFileHint.Text = fileHintDefault;
             }
             finally
@@ -1219,6 +1216,36 @@ namespace FreeCrosshair
         }
     }
 
+    internal sealed class RoundedWell : Panel
+    {
+        public RoundedWell()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint
+                | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Background;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (SolidBrush bg = new SolidBrush(Theme.Background))
+            {
+                g.FillRectangle(bg, ClientRectangle);
+            }
+            float scale = g.DpiX / 96f;
+            if (scale <= 0f) scale = 1f;
+            RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
+            using (GraphicsPath path = Ui.RoundedRect(rect, 6f * scale))
+            using (SolidBrush fill = new SolidBrush(Theme.Input))
+            using (Pen border = new Pen(Theme.Border, Math.Max(1f, scale)))
+            {
+                g.FillPath(fill, path);
+                g.DrawPath(border, path);
+            }
+        }
+    }
+
     internal sealed class BrandMark : Control
     {
         public BrandMark()
@@ -1232,22 +1259,22 @@ namespace FreeCrosshair
         {
             base.OnPaint(e);
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            AppIconFactory.DrawMark(e.Graphics, new RectangleF(3f, 3f, Width - 6f, Height - 6f), Theme.Accent, Theme.Accent);
+            AppIconFactory.DrawMark(e.Graphics, new RectangleF(2f, 2f, Width - 4f, Height - 4f), Theme.Accent, Theme.Accent);
         }
     }
 
     internal sealed class DarkColorTable : ProfessionalColorTable
     {
-        public override Color MenuBorder { get { return Theme.Border; } }
+        public override Color MenuBorder { get { return Theme.BorderStrong; } }
         public override Color MenuItemBorder { get { return Theme.SurfaceHover; } }
         public override Color MenuItemSelected { get { return Theme.SurfaceHover; } }
         public override Color MenuItemSelectedGradientBegin { get { return Theme.SurfaceHover; } }
         public override Color MenuItemSelectedGradientEnd { get { return Theme.SurfaceHover; } }
-        public override Color ToolStripDropDownBackground { get { return Theme.SurfaceAlt; } }
-        public override Color ImageMarginGradientBegin { get { return Theme.SurfaceAlt; } }
-        public override Color ImageMarginGradientMiddle { get { return Theme.SurfaceAlt; } }
-        public override Color ImageMarginGradientEnd { get { return Theme.SurfaceAlt; } }
+        public override Color ToolStripDropDownBackground { get { return Theme.Surface; } }
+        public override Color ImageMarginGradientBegin { get { return Theme.Surface; } }
+        public override Color ImageMarginGradientMiddle { get { return Theme.Surface; } }
+        public override Color ImageMarginGradientEnd { get { return Theme.Surface; } }
         public override Color SeparatorDark { get { return Theme.Border; } }
-        public override Color SeparatorLight { get { return Theme.SurfaceAlt; } }
+        public override Color SeparatorLight { get { return Theme.Surface; } }
     }
 }

@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$OutputDir = (Join-Path $PSScriptRoot '..\assets')
 )
 $ErrorActionPreference = 'Stop'
@@ -24,22 +24,29 @@ function New-RoundedPath([single]$x, [single]$y, [single]$w, [single]$h, [single
     return $p
 }
 
-$bgPath = New-RoundedPath 14 14 228 228 50
-$bgBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 12, 17, 24))
+$bgPath = New-RoundedPath 14 14 228 228 52
+$bgBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 10, 10, 12))
 $g.FillPath($bgBrush, $bgPath)
-$borderPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 39, 55, 64), 3)
+$borderPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 42, 42, 48), 3)
 $g.DrawPath($borderPen, $bgPath)
 
-$green = [System.Drawing.Color]::FromArgb(255, 51, 214, 127)
-$glow = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(32, 51, 214, 127))
-$g.FillEllipse($glow, 38, 38, 180, 180)
-$ringPen = New-Object System.Drawing.Pen($green, 20)
-$ringPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-$g.DrawEllipse($ringPen, 69, 69, 118, 118)
-$dotBrush = New-Object System.Drawing.SolidBrush($green)
-$g.FillEllipse($dotBrush, 112, 112, 32, 32)
-$coreBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 225, 255, 238))
-$g.FillEllipse($coreBrush, 122, 122, 12, 12)
+# Minimal monochrome optical reticle mark
+$ivory = [System.Drawing.Color]::FromArgb(255, 244, 244, 245)
+$ringPen = New-Object System.Drawing.Pen($ivory, 10)
+$ringPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+$ringPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+$g.DrawEllipse($ringPen, 72, 72, 112, 112)
+
+$tickPen = New-Object System.Drawing.Pen($ivory, 10)
+$tickPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+$tickPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+$g.DrawLine($tickPen, 128, 52, 128, 92)
+$g.DrawLine($tickPen, 128, 164, 128, 204)
+$g.DrawLine($tickPen, 52, 128, 92, 128)
+$g.DrawLine($tickPen, 164, 128, 204, 128)
+
+$dotBrush = New-Object System.Drawing.SolidBrush($ivory)
+$g.FillEllipse($dotBrush, 118, 118, 20, 20)
 
 $g.Dispose()
 $pngPath = Join-Path $OutputDir 'FreeCrosshair-256.png'

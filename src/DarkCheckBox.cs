@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace FreeCrosshair
 {
-    /// <summary>A check box that stays legible on the app's dark background.</summary>
+    /// <summary>Minimal monochrome checkbox styled for the obsidian studio theme.</summary>
     internal sealed class DarkCheckBox : CheckBox
     {
         private bool hovered;
@@ -26,7 +26,6 @@ namespace FreeCrosshair
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            // Some visuals of the parent form may have a different background.
             using (SolidBrush background = new SolidBrush(BackColor))
             {
                 g.FillRectangle(background, ClientRectangle);
@@ -34,7 +33,7 @@ namespace FreeCrosshair
 
             float scale = g.DpiX / 96f;
             if (scale <= 0f) scale = 1f;
-            int boxSize = (int)Math.Round(18f * scale);
+            int boxSize = (int)Math.Round(16f * scale);
             int boxX = 1;
             int boxY = (Height - boxSize) / 2;
 
@@ -42,24 +41,22 @@ namespace FreeCrosshair
             Color border;
             if (!Enabled)
             {
-                fill = Theme.SurfaceAlt;
-                border = Theme.Border;
+                fill = Theme.Surface;
+                border = Color.FromArgb(46, 46, 54);
             }
             else if (Checked)
             {
-                // A dark tick box with a bright check mark. Keeping the fill quiet avoids
-                // the heavy glowing edge that a solid accent block gave the controls.
-                fill = Theme.AccentDim;
-                border = hovered ? Color.FromArgb(112, Theme.Accent) : Color.FromArgb(50, 78, 67);
+                fill = hovered ? Theme.AccentHover : Theme.Accent;
+                border = fill;
             }
             else
             {
-                fill = hovered ? Theme.SurfaceHover : Theme.Input;
-                border = hovered ? Color.FromArgb(115, Theme.Accent) : Theme.Border;
+                fill = hovered ? Theme.SurfaceAlt : Theme.Input;
+                border = hovered ? Theme.BorderStrong : Theme.BorderStrong;
             }
 
             RectangleF boxRect = new RectangleF(boxX + 0.5f, boxY + 0.5f, boxSize - 1f, boxSize - 1f);
-            using (GraphicsPath path = Ui.RoundedRect(boxRect, 4.5f * scale))
+            using (GraphicsPath path = Ui.RoundedRect(boxRect, 4f * scale))
             using (SolidBrush fillBrush = new SolidBrush(fill))
             using (Pen borderPen = new Pen(border, Math.Max(1f, scale)))
             {
@@ -69,30 +66,30 @@ namespace FreeCrosshair
 
             if (Checked)
             {
-                using (Pen checkPen = new Pen(Enabled ? Theme.Accent : Theme.Muted, Math.Max(1.8f, 2.1f * scale)))
+                using (Pen checkPen = new Pen(Enabled ? Theme.AccentText : Theme.Muted, Math.Max(1.7f, 1.9f * scale)))
                 {
                     checkPen.StartCap = LineCap.Round;
                     checkPen.EndCap = LineCap.Round;
                     checkPen.LineJoin = LineJoin.Round;
                     PointF[] points = new PointF[]
                     {
-                        new PointF(boxX + boxSize * 0.25f, boxY + boxSize * 0.52f),
-                        new PointF(boxX + boxSize * 0.43f, boxY + boxSize * 0.70f),
-                        new PointF(boxX + boxSize * 0.77f, boxY + boxSize * 0.31f)
+                        new PointF(boxX + boxSize * 0.24f, boxY + boxSize * 0.53f),
+                        new PointF(boxX + boxSize * 0.43f, boxY + boxSize * 0.72f),
+                        new PointF(boxX + boxSize * 0.78f, boxY + boxSize * 0.30f)
                     };
                     g.DrawLines(checkPen, points);
                 }
             }
 
-            int textX = boxX + boxSize + (int)Math.Round(6f * scale);
+            int textX = boxX + boxSize + (int)Math.Round(8f * scale);
             Rectangle textRect = new Rectangle(textX, 0, Math.Max(0, Width - textX), Height);
-            TextRenderer.DrawText(g, Text, Font, textRect, Enabled ? ForeColor : Theme.Faint,
+            TextRenderer.DrawText(g, Text, Font, textRect, Enabled ? (Checked ? ForeColor : Theme.Muted) : Color.FromArgb(118, 118, 128),
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis
                 | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
 
             if (Focused && ShowFocusCues)
             {
-                Rectangle focusRect = new Rectangle(textX - 2, 1, Math.Max(0, Width - textX + 1), Height - 3);
+                Rectangle focusRect = new Rectangle(textX - 2, 2, Math.Max(0, Width - textX + 1), Height - 4);
                 ControlPaint.DrawFocusRectangle(g, focusRect, ForeColor, BackColor);
             }
         }

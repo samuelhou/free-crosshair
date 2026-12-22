@@ -1,6 +1,7 @@
 ﻿param(
     [string]$OutputDir = (Join-Path $PSScriptRoot '..\samples')
 )
+
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $OutputDir = [System.IO.Path]::GetFullPath($OutputDir)
@@ -10,84 +11,117 @@ function New-Canvas([int]$w, [int]$h) {
     $bmp = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $bmp.SetResolution(96, 96)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::None
+    $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
     $g.Clear([System.Drawing.Color]::Transparent)
     return @($bmp, $g)
 }
 
-function Save-Canvas($canvas, [string]$name) {
+function Add-Outline([System.Drawing.Bitmap]$src, [int]$outlineAlpha = 215) {
+    $w = $src.Width
+    $h = $src.Height
+    $out = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $out.SetResolution(96, 96)
+    for ($y = 0; $y -lt $h; $y++) {
+        for ($x = 0; $x -lt $w; $x++) {
+            $maxN = 0.0
+            for ($dy = -1; $dy -le 1; $dy++) {
+                for ($dx = -1; $dx -le 1; $dx++) {
+                    if ($dx -eq 0 -and $dy -eq 0) { continue }
+                    $nx = $x + $dx
+                    $ny = $y + $dy
+                    if ($nx -lt 0 -or $ny -lt 0 -or $nx -ge $w -or $ny -ge $h) { continue }
+                    $weight = if ($dx -eq 0 -or $dy -eq 0) { 1.0 } else { 0.72 }
+                    $na = $src.GetPixel($nx, $ny).A * $weight
+                    if ($na -gt $maxN) { $maxN = $na }
+                }
+            }
+            if ($maxN -gt 10) {
+                $a = [Math]::Min(255, [int][Math]::Round(($maxN / 255.0) * $outlineAlpha))
+                $out.SetPixel($x, $y, [System.Drawing.Color]::FromArgb($a, 10, 10, 12))
+            }
+        }
+    }
+    $g = [System.Drawing.Graphics]::FromImage($out)
+    $g.CompositingMode = [System.Drawing.Drawing2D.CompositingMode]::SourceOver
+    $g.DrawImageUnscaled($src, 0, 0)
+    $g.Dispose()
+    return $out
+}
+
+function Save-Outlined($canvas, [string]$name, [int]$outlineAlpha = 215) {
     $bmp = $canvas[0]
     $g = $canvas[1]
     $g.Dispose()
-    $path = Join-Path $OutputDir $name
-    $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    $final = Add-Outline $bmp $outlineAlpha
     $bmp.Dispose()
+    $path = Join-Path $OutputDir $name
+    $final.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+    $final.Dispose()
     Write-Host "Wrote $path"
 }
 
-# 1. The classic green ring, 17 px native. If forced to 100x100 it becomes a huge blurry blob.
-$c = New-Canvas 17 17
-$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 42, 255, 70), 2)
-$c[1].DrawEllipse($pen, 1.5, 1.5, 14, 14)
-$dot = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 42, 255, 70))
-$c[1].FillEllipse($dot, 7, 7, 3, 3)
-$pen.Dispose(); $dot.Dispose()
-Save-Canvas $c 'ring-17.png'
+$ivory = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 248, 248, 250))
+$emerald = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 110, 255, 198))
+$amberColor = [System.Drawing.Color]::FromArgb(255, 247, 198, 92)
+$ivoryColor = [System.Drawing.Color]::FromArgb(255, 248, 248, 250)
 
-# 2. A larger cyan ring with a dark keyline for use on bright scenes.
-$c = New-Canvas 65 65
-$shadow = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(150, 0, 0, 0), 8)
-$c[1].DrawEllipse($shadow, 8, 8, 49, 49)
-$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 255, 209, 102), 4)
-$c[1].DrawEllipse($pen, 8, 8, 49, 49)
-$dot = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 255, 209, 102))
-$c[1].FillEllipse($dot, 29.5, 29.5, 6, 6)
-$shadow.Dispose(); $pen.Dispose(); $dot.Dispose()
-Save-Canvas $c 'ring-65-gold.png'
-
-# 3. A 33 px four-line cross with a gap in the middle.
-$c = New-Canvas 33 33
-$shadow = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(140, 0, 0, 0), 5)
-$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 89, 237, 255), 2)
-foreach ($draw in @($shadow, $pen)) {
-    $c[1].DrawLine($draw, 16.5, 2, 16.5, 12)
-    $c[1].DrawLine($draw, 16.5, 21, 16.5, 31)
-    $c[1].DrawLine($draw, 2, 16.5, 12, 16.5)
-    $c[1].DrawLine($draw, 21, 16.5, 31, 16.5)
-}
-$shadow.Dispose(); $pen.Dispose()
-Save-Canvas $c 'cross-33.png'
-
-# 4. A deliberately pixel-sharp 5x5 red dot.
-$c = New-Canvas 5 5
-$red = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 255, 64, 64))
-foreach ($p in @(@(2,0), @(1,1), @(2,1), @(3,1), @(1,2), @(2,2), @(3,2), @(1,3), @(2,3), @(3,3), @(2,4))) {
-    $c[1].FillRectangle($red, [int]$p[0], [int]$p[1], 1, 1)
-}
-$red.Dispose()
-Save-Canvas $c 'pixel-dot-5.png'
-
-# 5. A non-square 128x64 chevron: shows why independent width/height matters.
-$c = New-Canvas 128 64
-$shadow = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(150, 0, 0, 0), 6)
-$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 245, 250, 255), 2.5)
-foreach ($draw in @($shadow, $pen)) {
-    $c[1].DrawLines($draw, [System.Drawing.PointF[]]@(
-        (New-Object System.Drawing.PointF(8, 51)),
-        (New-Object System.Drawing.PointF(64, 10)),
-        (New-Object System.Drawing.PointF(120, 51))
-    ))
-}
-$shadow.Dispose(); $pen.Dispose()
-Save-Canvas $c 'chevron-128x64.png'
-
-# 6. A compact green T-shaped reticle with transparent canvas.
+# 1. cross-dot-24.png — Competition dot + gap cross (even 24x24, perfectly centered on standard displays)
 $c = New-Canvas 24 24
-$pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 128, 255, 94), 2)
-$c[1].DrawLine($pen, 3, 6, 21, 6)
-$c[1].DrawLine($pen, 12, 6, 12, 21)
-$dot = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 128, 255, 94))
-$c[1].FillRectangle($dot, 11, 5, 2, 2)
-$pen.Dispose(); $dot.Dispose()
-Save-Canvas $c 'reticle-24.png'
+$c[1].FillRectangle($ivory, 11, 11, 2, 2)
+$c[1].FillRectangle($ivory, 2, 11, 5, 2)
+$c[1].FillRectangle($ivory, 17, 11, 5, 2)
+$c[1].FillRectangle($ivory, 11, 2, 2, 5)
+$c[1].FillRectangle($ivory, 11, 17, 2, 5)
+Save-Outlined $c 'cross-dot-24.png' 210
+
+# 2. cross-16.png — Minimal emerald hollow gap cross (even 16x16)
+$c = New-Canvas 16 16
+$c[1].FillRectangle($emerald, 1, 7, 4, 2)
+$c[1].FillRectangle($emerald, 11, 7, 4, 2)
+$c[1].FillRectangle($emerald, 7, 1, 2, 4)
+$c[1].FillRectangle($emerald, 7, 11, 2, 4)
+Save-Outlined $c 'cross-16.png' 220
+
+# 3. dot-8.png — Precision micro dot (even 8x8)
+$c = New-Canvas 8 8
+$c[1].FillRectangle($ivory, 3, 3, 2, 2)
+Save-Outlined $c 'dot-8.png' 225
+
+# 4. t-sight-20.png — Open-top tactical T-sight (even 20x20)
+$c = New-Canvas 20 20
+$c[1].FillRectangle($ivory, 9, 9, 2, 2)
+$c[1].FillRectangle($ivory, 2, 9, 4, 2)
+$c[1].FillRectangle($ivory, 14, 9, 4, 2)
+$c[1].FillRectangle($ivory, 9, 14, 2, 4)
+Save-Outlined $c 't-sight-20.png' 215
+
+# 5. chevron-24.png — Sharp symmetric amber chevron (even 24x24)
+$c = New-Canvas 24 24
+$c[1].SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+$pen = New-Object System.Drawing.Pen($amberColor, 1.85)
+$pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+$pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+$pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+$c[1].DrawLines($pen, [System.Drawing.PointF[]]@(
+    (New-Object System.Drawing.PointF(4.8, 15.7)),
+    (New-Object System.Drawing.PointF(12.0, 9.5)),
+    (New-Object System.Drawing.PointF(19.2, 15.7))
+))
+$pen.Dispose()
+Save-Outlined $c 'chevron-24.png' 220
+
+# 6. circle-28.png — Minimal holo ring with cardinal breaks + center dot (even 28x28)
+$c = New-Canvas 28 28
+$c[1].SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+$ringPen = New-Object System.Drawing.Pen($ivoryColor, 1.5)
+foreach ($start in 10, 100, 190, 280) {
+    $c[1].DrawArc($ringPen, 4.8, 4.8, 18.4, 18.4, $start, 70)
+}
+$ringPen.Dispose()
+$c[1].SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::None
+$c[1].FillRectangle($ivory, 13, 13, 2, 2)
+Save-Outlined $c 'circle-28.png' 165
+
+$ivory.Dispose()
+$emerald.Dispose()
