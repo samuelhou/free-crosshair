@@ -464,7 +464,9 @@ namespace FreeCrosshair.GameBar
             box.Background = TransparentBrush;
             box.BorderBrush = TransparentBrush;
             box.BorderThickness = new Thickness(0);
-            box.Padding = new Thickness(2, 0, 2, 0);
+            // TextBox content is top-aligned in the WinUI template; this keeps the
+            // single-line number optically centered in the 32px stepper shell.
+            box.Padding = new Thickness(2, 8, 2, 0);
             InputScope scope = new InputScope();
             InputScopeName name = new InputScopeName();
             name.NameValue = InputScopeNameValue.Number;
@@ -529,7 +531,9 @@ namespace FreeCrosshair.GameBar
             btn.Height = 30;
             btn.MinWidth = 24;
             btn.MinHeight = 28;
-            btn.Padding = new Thickness(0);
+            // Button content has a small optical downward bias at this font size;
+            // a little extra bottom padding centers the glyph in the 32px shell.
+            btn.Padding = new Thickness(0, 0, 0, 4);
             btn.Background = TransparentBrush;
             btn.BorderThickness = new Thickness(0);
             btn.Foreground = MutedBrush;
@@ -900,7 +904,7 @@ namespace FreeCrosshair.GameBar
                 + " × " + output.Height.ToString(CultureInfo.InvariantCulture);
             originalInfoText.Text = "原图 " + sourceWidth.ToString(CultureInfo.InvariantCulture)
                 + " × " + sourceHeight.ToString(CultureInfo.InvariantCulture) + " px";
-            string parityNotice = BuildParityNotice(output.Width, output.Height);
+            string parityNotice = BuildParityNotice((int)output.Width, (int)output.Height);
             if (string.IsNullOrEmpty(parityNotice))
             {
                 oddSizeWarning.Text = "";

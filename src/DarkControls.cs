@@ -258,7 +258,6 @@ namespace FreeCrosshair
             BackColor = Theme.Background;
             ForeColor = Theme.Text;
             Font = Theme.Mono;
-            Size = new Size(104, 30);
 
             editor = new TextBox();
             editor.BorderStyle = BorderStyle.None;
@@ -273,6 +272,7 @@ namespace FreeCrosshair
             editor.GotFocus += delegate { Invalidate(); };
             editor.LostFocus += delegate { CommitText(); Invalidate(); };
             Controls.Add(editor);
+            Size = new Size(104, 30);
             LayoutEditor();
         }
 
@@ -379,6 +379,7 @@ namespace FreeCrosshair
 
         private void LayoutEditor()
         {
+            if (editor == null) return;
             int sw = StepWidth();
             int innerW = Math.Max(16, Width - sw * 2 - 4);
             int editorH = editor.PreferredHeight;
