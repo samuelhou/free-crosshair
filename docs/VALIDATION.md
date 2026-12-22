@@ -4,6 +4,7 @@
 
 ## UI 视觉重构验证（PR #1，2026-12-22 追加）
 
+- **原生数字输入初始高亮修复**：`DarkNumberInput.hoverBtn` 的 `int` 默认值是 0，被解释为“鼠标在减号按钮上”，因此 X/Y 偏移和宽高输入框启动时减号自带高亮，鼠标经过后才恢复。字段改为初始化为 -1（无悬停），重新构建并重拍桌面截图。
 - **第二版 AI Studio 补丁复核**：AI Studio 重新导出补丁（`da447561…`，在当前分支应用为 `1bad474`）替换首版 UI 提交；新增自绘 `ObsidianCheckBox` / `ObsidianSlider`、`DarkButton` 与带 −/＋ 的 Game Bar 宽高步进框，并修正了首版中控件结构与预览不一致的问题。合入后重新施加 `BuildParityNotice` 的 `int` 转换和 `DarkNumberInput` 初始化顺序修复，构建 16/16 PASS。
 - **第二版宿主复测**：用户在真实 Game Bar 宿主再次确认 −/＋ 步进、锁定宽高比勾选、不透明度滑杆、固定/取消固定、点击穿透、选图及奇数尺寸提示均正常；默认窗口 `window=520×700 / viewport=646 / extent=646 / scrollable=0`，无需滚动。首轮步进框内数字偏高、−/＋ 偏低；调整 `NumberBox` 和 `StepButton` 的垂直 `Padding` 后，用户确认数字与符号视觉居中。
 - 修复验证中发现的构建问题：`WidgetPage.BuildParityNotice` 需要 `int`，而 `Windows.Foundation.Size.Width/Height` 是 `double`，调用处已显式转换。
