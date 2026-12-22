@@ -247,7 +247,7 @@ namespace FreeCrosshair
         private int increment = 1;
         private bool hovered;
         private bool updatingText;
-        private int hoverBtn; // -1 none, 0 minus, 1 plus
+        private int hoverBtn = -1; // -1 none, 0 minus, 1 plus
 
         public event EventHandler ValueChanged;
 
