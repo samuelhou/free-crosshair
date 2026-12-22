@@ -2,6 +2,20 @@
 
 环境：Windows 11（10.0.26300）、1920×1080、100% 缩放、单显示器。桌面 1.3.2 / Game Bar 1.2.2。
 
+## UI 视觉重构验证（PR #1，2026-12-22 追加）
+
+- **第二版 AI Studio 补丁复核**：AI Studio 重新导出补丁（`da447561…`，在当前分支应用为 `1bad474`）替换首版 UI 提交；新增自绘 `ObsidianCheckBox` / `ObsidianSlider`、`DarkButton` 与带 −/＋ 的 Game Bar 宽高步进框，并修正了首版中控件结构与预览不一致的问题。合入后重新施加 `BuildParityNotice` 的 `int` 转换和 `DarkNumberInput` 初始化顺序修复，构建 16/16 PASS。
+- **第二版宿主复测**：用户在真实 Game Bar 宿主再次确认 −/＋ 步进、锁定宽高比勾选、不透明度滑杆、固定/取消固定、点击穿透、选图及奇数尺寸提示均正常；默认窗口 `window=520×700 / viewport=646 / extent=646 / scrollable=0`，无需滚动。首轮步进框内数字偏高、−/＋ 偏低；调整 `NumberBox` 和 `StepButton` 的垂直 `Padding` 后，用户确认数字与符号视觉居中。
+- 修复验证中发现的构建问题：`WidgetPage.BuildParityNotice` 需要 `int`，而 `Windows.Foundation.Size.Width/Height` 是 `double`，调用处已显式转换。
+- 修复验证中发现的启动崩溃：`DarkNumberInput` 构造时先设置 `Size` 触发 `OnResize` → `LayoutEditor()` 访问尚未创建的 `editor`，抛出 `NullReferenceException`；调整初始化顺序并加空保护后，桌面设置窗口可正常打开。
+- 构建：`build.ps1 -SelfTest` → 16/16 PASS；`gamebar-widget/build-gamebar.ps1` → MSIX 构建/签名成功（Valid，带时间戳）。
+- 桌面真实窗口截图（新 UI）：Native 24×24 与 Custom 192×192 均可启动；文件选择器自动切到大图标并列出 6 个新示例。截图已替换 `docs/screenshot-native.png`、`screenshot-custom.png`、`screenshot-file-picker.png`。
+- 图标资产已用更新后的 `tools/make-icon.ps1` 重新生成（`assets/FreeCrosshair-256.png`、`assets/FreeCrosshair.ico`）；Game Bar 磁贴与内嵌图标已用 `gamebar-widget/tools/make-gamebar-assets.ps1` 重新生成。
+- Game Bar：使用分支构建的 MSIX 重新安装后以前台方式启动成功；`docs/screenshot-gamebar-widget.png` 为新 UI 的前台窗口（请求 520×760，窗口 506×753，以完整显示内容）。独立前台窗口为 506×693 时底部提示区需要纵向滚动；**真实 Game Bar 宿主内不符**：用户打开新版 UI，startup.log 记录 `window=520×700 / viewport=646 / extent=646 / scrollable=0`，无需滚动。
+- **Game Bar 宿主用户复测（通过）**：新版黑色极简界面正常打开；固定后设置面板隐藏、只剩透明准星，取消固定后面板完整恢复 520×700；在 Game Bar 小组件设置启用点击穿透后，底部文案更新为“点击穿透已开启（由 Game Bar 控制）”且鼠标可穿透；选择图片、方形预览和输出尺寸均正常更新；自定义宽度改为 193（锁定宽高比）时出现“奇数宽高 · 常规屏偏移 0.5 px”，改回 100 后消失。startup.log 无 ERROR/Exception。
+
+以下为 1.3.2 / 1.2.2 基线（旧视觉）的验证记录；重构后界面尺寸/辅助线等变化见上方与 README。
+
 ## 1.3.2 / 1.2.2 审计修复实测
 
 - **第三方法律文本已入包**：`third_party/licenses/` 含 Game Bar SDK `license.txt`、CsWinRT `LICENSE`/`NOTICE.txt`、.NET 9.0.23 runtime `LICENSE.TXT`/`THIRD-PARTY-NOTICES.txt`、Windows SDK 许可原文；Game Bar 1.2.2 MSIX 内出现 `THIRD-PARTY-NOTICES/` 共 7 个文件（README + 6 个许可），发布 ZIP 含完整 `third_party/`。此前“MSIX 中 0 个 license/notice 文件”的审计阻断项已消除。
