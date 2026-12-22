@@ -3,16 +3,13 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
-using System.Globalization;
 using System.Windows.Forms;
 
 namespace FreeCrosshair
 {
-    /// <summary>Custom drawn preview and live status card.</summary>
+    /// <summary>Minimal architectural preview stage and specification readout.</summary>
     internal sealed class PreviewPanel : Control
     {
-        // Even counts keep the centre of the checkerboard exactly on a grid line, so
-        // the dashed crosshair guides and the checker cells share the same geometry.
         private const int CheckerColumns = 24;
         private const int CheckerRows = 22;
         private const float CheckerCellSize = 10f;
@@ -47,10 +44,10 @@ namespace FreeCrosshair
 
             float scale = g.DpiX / 96f;
             if (scale <= 0f) scale = 1f;
-            int pad = Px(16, scale);
+            int pad = Px(18, scale);
 
             RectangleF card = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            using (GraphicsPath cardPath = Ui.RoundedRect(card, 16f * scale))
+            using (GraphicsPath cardPath = Ui.RoundedRect(card, 12f * scale))
             using (SolidBrush cardBrush = new SolidBrush(Theme.Surface))
             using (Pen cardPen = new Pen(Theme.Border, 1f))
             {
@@ -59,18 +56,22 @@ namespace FreeCrosshair
             }
 
             bool visible = settings != null && settings.Visible;
-            Color statusColor = hasImage ? (visible ? Theme.Accent : Theme.Muted) : Theme.Faint;
+            Color dotColor = hasImage ? (visible ? Theme.LiveDot : Theme.Faint) : Theme.Faint;
 
-            using (SolidBrush dot = new SolidBrush(statusColor))
+            using (SolidBrush textBrush = new SolidBrush(Theme.Muted))
             {
-                g.FillEllipse(dot, pad, Px(20, scale), Px(7, scale), Px(7, scale));
+                g.DrawString("预览", Theme.SmallBold, textBrush, pad, Px(16, scale));
             }
-            using (SolidBrush textBrush = new SolidBrush(Theme.Text))
+            string statusText = !hasImage ? "未载入" : (visible ? "运行中" : "已隐藏");
+            using (SolidBrush dot = new SolidBrush(dotColor))
             {
-                g.DrawString("实时预览", Theme.BodyBold, textBrush, pad + Px(14, scale), Px(14, scale));
+                float dotSize = 6f * scale;
+                SizeF stSize = g.MeasureString(statusText, Theme.Small);
+                float statusRight = Width - pad;
+                float dotX = statusRight - stSize.Width - dotSize - 5f * scale;
+                g.FillEllipse(dot, dotX, Px(20, scale), dotSize, dotSize);
             }
-            string statusText = !hasImage ? "等待图片" : (visible ? "显示中" : "已隐藏");
-            using (SolidBrush statusBrush = new SolidBrush(statusColor))
+            using (SolidBrush statusBrush = new SolidBrush(hasImage && visible ? Theme.Text : Theme.Muted))
             using (StringFormat right = new StringFormat())
             {
                 right.Alignment = StringAlignment.Far;
@@ -81,79 +82,66 @@ namespace FreeCrosshair
             float areaWidth = cell * CheckerColumns;
             float areaHeight = cell * CheckerRows;
             float areaX = (Width - areaWidth) / 2f;
-            float areaY = Px(48, scale) + (Px(236, scale) - areaHeight) / 2f;
+            float areaY = Px(46, scale) + (Px(236, scale) - areaHeight) / 2f;
             RectangleF area = new RectangleF(areaX, areaY, areaWidth, areaHeight);
             DrawPreviewArea(g, area, scale, visible);
 
-            int y = Px(296, scale);
-            using (SolidBrush captionBrush = new SolidBrush(Theme.Muted))
-            using (SolidBrush whiteBrush = new SolidBrush(Theme.Text))
+            int y = Px(294, scale);
+            string parityNotice = hasImage ? BuildParityNotice() : null;
+            using (SolidBrush captionBrush = new SolidBrush(Theme.Faint))
             {
-                g.DrawString("输出尺寸", Theme.Small, captionBrush, pad, y);
+                TextRenderer.DrawText(g, "输出尺寸", Theme.Small, new Point(pad, y), Theme.Faint, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
                 if (hasImage)
                 {
-                    g.DrawString(string.Format("{0} × {1} px", outputSize.Width, outputSize.Height), Theme.Stat, whiteBrush, pad, y + Px(14, scale));
-                    using (StringFormat right = new StringFormat())
+                    string statText = string.Format("{0} × {1}", outputSize.Width, outputSize.Height);
+                    Size statSize = TextRenderer.MeasureText(g, statText, Theme.Stat, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                    int statY = y + Px(18, scale);
+                    TextRenderer.DrawText(g, statText, Theme.Stat, new Point(pad, statY), Theme.Text, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                    TextRenderer.DrawText(g, "px", Theme.Small, new Point(pad + statSize.Width + Px(5, scale), statY + Px(11, scale)), Theme.Faint, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+                    if (!string.IsNullOrEmpty(parityNotice))
                     {
-                        right.Alignment = StringAlignment.Far;
-                        g.DrawString(string.Format("原图 {0} × {1}", source.Width, source.Height), Theme.Small, captionBrush, Width - pad, y + Px(22, scale), right);
+                        TextRenderer.DrawText(g, parityNotice, Theme.Small, new Point(pad, statY + Px(34, scale)), Theme.Warning, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
                     }
                 }
                 else
                 {
-                    g.DrawString("— × — px", Theme.Stat, captionBrush, pad, y + Px(14, scale));
+                    TextRenderer.DrawText(g, "— × —", Theme.Stat, new Point(pad, y + Px(18, scale)), Theme.Faint, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
                 }
             }
 
-            RectangleF badge = new RectangleF(pad, Px(352, scale), Width - pad * 2, Px(30, scale));
-            using (GraphicsPath badgePath = Ui.RoundedRect(badge, 8f * scale))
-            using (SolidBrush badgeFill = new SolidBrush(hasImage ? Theme.AccentDim : Theme.SurfaceAlt))
-            using (SolidBrush badgeText = new SolidBrush(hasImage ? Theme.Accent : Theme.Faint))
+            int divY = Px(366, scale);
+            using (Pen hairline = new Pen(Theme.Border, 1f))
             {
-                g.FillPath(badgeFill, badgePath);
-                string modeText = hasImage && settings != null ? ModeBadge(settings) : "请选择准星图片";
-                using (StringFormat center = new StringFormat())
-                {
-                    center.Alignment = StringAlignment.Center;
-                    center.LineAlignment = StringAlignment.Center;
-                    center.Trimming = StringTrimming.EllipsisCharacter;
-                    center.FormatFlags = StringFormatFlags.NoWrap;
-                    g.DrawString(modeText, Theme.SmallBold, badgeText, badge, center);
-                }
+                g.DrawLine(hairline, pad, divY, Width - pad, divY);
             }
 
-            using (SolidBrush mutedBrush = new SolidBrush(Theme.Muted))
+            using (SolidBrush mutedBrush = new SolidBrush(Theme.Faint))
             using (SolidBrush valueBrush = new SolidBrush(Theme.Text))
             {
-                int infoY = Px(394, scale);
-                int row = Px(27, scale);
-                DrawInfoRow(g, pad, infoY, Width - pad * 2, "位置", BuildPositionLine(), mutedBrush, valueBrush, scale);
-                DrawInfoRow(g, pad, infoY + row, Width - pad * 2, "状态", BuildFlagsLine(visible), mutedBrush, valueBrush, scale);
-                using (SolidBrush hintBrush = new SolidBrush(Theme.Faint))
-                using (StringFormat wrap = new StringFormat())
-                {
-                    wrap.Trimming = StringTrimming.EllipsisCharacter;
-                    RectangleF hintRect = new RectangleF(pad, Height - Px(46, scale), Width - pad * 2, Px(34, scale));
-                    g.DrawString("预览会适应面板；实际按设置像素尺寸绘制。", Theme.Small, hintBrush, hintRect, wrap);
-                }
+                int infoY = Px(380, scale);
+                int row = Px(25, scale);
+                DrawInfoRow(g, pad, infoY, Width - pad * 2, "模式", hasImage && settings != null ? ModeLabel(settings) : "—", mutedBrush, valueBrush, scale);
+                DrawInfoRow(g, pad, infoY + row, Width - pad * 2, "原图", hasImage ? string.Format("{0} × {1} px", source.Width, source.Height) : "—", mutedBrush, valueBrush, scale);
+                DrawInfoRow(g, pad, infoY + row * 2, Width - pad * 2, "位置", BuildPositionLine(), mutedBrush, valueBrush, scale);
+                DrawInfoRow(g, pad, infoY + row * 3, Width - pad * 2, "状态", BuildFlagsLine(), mutedBrush, valueBrush, scale);
             }
         }
 
         private void DrawPreviewArea(Graphics g, RectangleF area, float scale, bool visible)
         {
-            int pad = (int)Math.Round(16 * scale);
-            using (GraphicsPath clipPath = Ui.RoundedRect(area, 10f * scale))
+            int pad = (int)Math.Round(18 * scale);
+            using (GraphicsPath clipPath = Ui.RoundedRect(area, 8f * scale))
             {
                 GraphicsState oldState = g.Save();
                 g.SetClip(clipPath, CombineMode.Replace);
-                using (SolidBrush backgroundBrush = new SolidBrush(Color.FromArgb(10, 14, 20)))
+                using (SolidBrush backgroundBrush = new SolidBrush(Color.FromArgb(12, 12, 14)))
                 {
                     g.FillRectangle(backgroundBrush, area);
                 }
 
                 int cell = Math.Max(8, (int)Math.Round(CheckerCellSize * scale, MidpointRounding.AwayFromZero));
-                using (SolidBrush a = new SolidBrush(Color.FromArgb(16, 22, 30)))
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(22, 29, 39)))
+                using (SolidBrush a = new SolidBrush(Color.FromArgb(14, 14, 17)))
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(19, 19, 23)))
                 {
                     for (int r = 0; r < CheckerRows; r++)
                     {
@@ -167,10 +155,8 @@ namespace FreeCrosshair
 
                 float cx = area.X + area.Width / 2f;
                 float cy = area.Y + area.Height / 2f;
-                using (Pen guide = new Pen(Color.FromArgb(42, 255, 255, 255), Math.Max(1f, scale)))
+                using (Pen guide = new Pen(Color.FromArgb(26, 255, 255, 255), Math.Max(1f, scale)))
                 {
-                    guide.DashStyle = DashStyle.Dash;
-                    guide.DashPattern = new float[] { 4f, 5f };
                     g.DrawLine(guide, area.X + pad, cy, area.Right - pad, cy);
                     g.DrawLine(guide, cx, area.Y + pad, cx, area.Bottom - pad);
                 }
@@ -183,7 +169,6 @@ namespace FreeCrosshair
                     if (fit > 8f) fit = 8f;
                     float dw = source.Width * fit;
                     float dh = source.Height * fit;
-                    RectangleF dest = new RectangleF(cx - dw / 2f, cy - dh / 2f, dw, dh);
 
                     GraphicsState imageState = g.Save();
                     g.TranslateTransform(cx, cy);
@@ -193,7 +178,7 @@ namespace FreeCrosshair
                     g.PixelOffsetMode = PixelOffsetMode.Half;
 
                     float alpha = Geometry.Clamp(settings.Opacity, 1, 100) / 100f;
-                    if (!visible) alpha *= 0.35f;
+                    if (!visible) alpha *= 0.25f;
                     ColorMatrix cm = new ColorMatrix();
                     cm.Matrix33 = alpha;
                     cm.Matrix44 = 1f;
@@ -216,13 +201,15 @@ namespace FreeCrosshair
                         {
                             center.Alignment = StringAlignment.Center;
                             center.LineAlignment = StringAlignment.Center;
-                            string label = "准星已隐藏";
+                            string label = "已隐藏";
                             SizeF textSize = g.MeasureString(label, Theme.SmallBold);
                             RectangleF chip = new RectangleF(cx - textSize.Width / 2f - 10f * scale, cy - textSize.Height / 2f - 4f * scale, textSize.Width + 20f * scale, textSize.Height + 8f * scale);
-                            using (GraphicsPath chipPath = Ui.RoundedRect(chip, 7f * scale))
-                            using (SolidBrush chipFill = new SolidBrush(Color.FromArgb(220, 16, 22, 30)))
+                            using (GraphicsPath chipPath = Ui.RoundedRect(chip, 5f * scale))
+                            using (SolidBrush chipFill = new SolidBrush(Color.FromArgb(228, 18, 18, 21)))
+                            using (Pen chipBorder = new Pen(Theme.BorderStrong, 1f))
                             {
                                 g.FillPath(chipFill, chipPath);
+                                g.DrawPath(chipBorder, chipPath);
                             }
                             g.DrawString(label, Theme.SmallBold, hiddenText, chip, center);
                         }
@@ -230,20 +217,18 @@ namespace FreeCrosshair
                 }
                 else
                 {
-                    float mark = 62f * scale;
-                    RectangleF ring = new RectangleF(cx - mark / 2f, cy - mark / 2f - 13f * scale, mark, mark);
-                    AppIconFactory.DrawMark(g, ring, Color.FromArgb(85, Theme.Accent), Color.FromArgb(85, Theme.Accent));
-                    using (SolidBrush title = new SolidBrush(Theme.Text))
-                    using (SolidBrush sub = new SolidBrush(Theme.Muted))
+                    float mark = 44f * scale;
+                    RectangleF ring = new RectangleF(cx - mark / 2f, cy - mark / 2f - 12f * scale, mark, mark);
+                    AppIconFactory.DrawMark(g, ring, Color.FromArgb(90, 244, 244, 245), Color.FromArgb(90, 244, 244, 245));
+                    using (SolidBrush title = new SolidBrush(Theme.Muted))
                     using (StringFormat center = new StringFormat())
                     {
                         center.Alignment = StringAlignment.Center;
-                        g.DrawString("选择一张准星图片", Theme.BodyBold, title, cx, cy + 24f * scale, center);
-                        g.DrawString("支持透明 PNG、JPG、BMP、GIF", Theme.Small, sub, cx, cy + 48f * scale, center);
+                        g.DrawString("拖入或选择准星图片", Theme.Small, title, cx, cy + 20f * scale, center);
                     }
                 }
                 g.Restore(oldState);
-                using (Pen border = new Pen(Color.FromArgb(85, Theme.Border), Math.Max(1f, scale)))
+                using (Pen border = new Pen(Theme.Border, Math.Max(1f, scale)))
                 {
                     g.DrawPath(border, clipPath);
                 }
@@ -258,21 +243,21 @@ namespace FreeCrosshair
                 right.Alignment = StringAlignment.Far;
                 right.Trimming = StringTrimming.EllipsisCharacter;
                 right.FormatFlags = StringFormatFlags.NoWrap;
-                RectangleF rect = new RectangleF(x + 58f * scale, y, width - 58f * scale, 22f * scale);
-                g.DrawString(value, Theme.Small, valueBrush, rect, right);
+                RectangleF rect = new RectangleF(x + 48f * scale, y, width - 48f * scale, 22f * scale);
+                g.DrawString(value, Theme.MonoSmall, valueBrush, rect, right);
             }
         }
 
-        private string ModeBadge(AppSettings s)
+        private string ModeLabel(AppSettings s)
         {
             switch (s.Mode)
             {
                 case SizeMode.Custom:
-                    return string.Format("自定义尺寸 · {0} × {1} px{2}", s.CustomWidth, s.CustomHeight, s.KeepAspect ? " · 锁定比例" : "");
+                    return s.KeepAspect ? "自定义 · 等比" : "自定义 · 自由";
                 case SizeMode.Legacy100:
-                    return "原版 100 × 100 · 强制缩放";
+                    return "原版 100×100";
                 default:
-                    return "原始尺寸 · 不缩放（1:1）";
+                    return "原始 1:1";
             }
         }
 
@@ -288,14 +273,28 @@ namespace FreeCrosshair
             string name = screen.DeviceName ?? "";
             if (name.StartsWith("\\\\.\\", StringComparison.Ordinal)) name = name.Substring(4);
             string nameOrPrimary = string.IsNullOrEmpty(settings.MonitorDevice) ? "主屏" : name;
-            return string.Format("{0} · 中心 {1}, {2} px", nameOrPrimary, Ui.Signed(settings.OffsetX), Ui.Signed(settings.OffsetY));
+            return string.Format("{0} ({1}, {2})", nameOrPrimary, Ui.Signed(settings.OffsetX), Ui.Signed(settings.OffsetY));
         }
 
-        private string BuildFlagsLine(bool visible)
+        private string BuildParityNotice()
+        {
+            if (settings == null || outputSize.Width <= 0 || outputSize.Height <= 0) return null;
+            Screen screen = ScreenChoice.Find(settings.MonitorDevice);
+            bool mismatchW = ((screen.Bounds.Width - outputSize.Width) % 2) != 0;
+            bool mismatchH = ((screen.Bounds.Height - outputSize.Height) % 2) != 0;
+            if (!mismatchW && !mismatchH) return null;
+            bool evenScreen = (screen.Bounds.Width % 2) == 0 && (screen.Bounds.Height % 2) == 0;
+            if (mismatchW && mismatchH)
+                return evenScreen ? "奇数宽高 · 会偏移 0.5 px" : "宽高奇偶不匹配 · 会偏移 0.5 px";
+            if (mismatchW)
+                return evenScreen ? "奇数宽 · 水平偏移 0.5 px" : "宽度奇偶不匹配 · 水平偏移 0.5 px";
+            return evenScreen ? "奇数高 · 垂直偏移 0.5 px" : "高度奇偶不匹配 · 垂直偏移 0.5 px";
+        }
+
+        private string BuildFlagsLine()
         {
             if (settings == null) return "—";
-            return string.Format("{0} · 穿透 {1} · {2}% 不透明",
-                visible ? "显示中" : "已隐藏",
+            return string.Format("穿透{0} · {1}%",
                 settings.ClickThrough ? "开" : "关",
                 settings.Opacity);
         }

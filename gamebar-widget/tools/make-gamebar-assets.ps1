@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Root = (Join-Path $PSScriptRoot '..')
 )
 $ErrorActionPreference = 'Stop'
@@ -11,8 +11,8 @@ $gameBarIcons = Join-Path $Root 'GameBar\Icons'
 
 $appIconPath = Join-Path $Root '..\assets\FreeCrosshair-256.png'
 $appIcon = [System.Drawing.Image]::FromFile($appIconPath)
-$bgColor = [System.Drawing.Color]::FromArgb(255, 13, 17, 23)
-$accent = [System.Drawing.Color]::FromArgb(255, 51, 214, 127)
+$bgColor = [System.Drawing.Color]::FromArgb(255, 10, 10, 12)
+$accent = [System.Drawing.Color]::FromArgb(255, 244, 244, 245)
 
 function New-DarkTile([int]$w, [int]$h, [string]$name, [double]$iconFraction = 0.72) {
     $bmp = New-Object System.Drawing.Bitmap($w, $h, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
@@ -59,6 +59,6 @@ function New-WidgetIcon([int]$size) {
 foreach ($size in 16, 20, 24, 32, 44, 256) { New-WidgetIcon $size }
 
 # A usable built-in reticle so the widget is never an empty box on first launch.
-Copy-Item (Join-Path $Root '..\samples\ring-65-gold.png') (Join-Path $assets 'DefaultCrosshair.png') -Force
+Copy-Item (Join-Path $Root '..\samples\cross-dot-24.png') (Join-Path $assets 'DefaultCrosshair.png') -Force
 $appIcon.Dispose()
 Write-Host "Game Bar assets written to $assets and $gameBarIcons"
